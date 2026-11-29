@@ -146,7 +146,7 @@
 </main>
 {% when 'system_status' %}
 <main class="layout terminal-screen terminal-status">
-  <div class="terminal-status-id"><span>SYS.STATUS.v2.3</span><span>RES:800x480</span></div>
+  <div class="terminal-status-id"><span>SYS.STATUS.v2.3</span><span>RES:{{ trmnl.device.width | default: 800 }}x{{ trmnl.device.height | default: 480 }}</span></div>
   <header class="terminal-status-header">
     <h1><strong>SYSTEM</strong> STATUS</h1>
     <div class="terminal-status-state{% if status.systemStatus != 'NOMINAL' %} terminal-status-state--alert{% endif %}">[{{ status.systemStatus }}]</div>

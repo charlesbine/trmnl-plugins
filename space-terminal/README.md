@@ -29,14 +29,20 @@ The narrowest signal layouts split the waveform into two successive views, and
 tall survey layouts rotate the contour map to keep the sites in view. The map
 fills its panel in every slot.
 
+All seven presets fill the TRMNL X's 1872 × 1404 landscape screen. Mission
+Brief gives the ship, readouts, and vessel gauges more room. Surface Survey
+puts the readings below a full-width map.
+
+![Operation Nova on TRMNL X, with the Faraday spacecraft above the orbital transfer and vessel status panels](docs/screenshots/mission-brief-x-landscape.png)
+
 | TRMNL X full screen, portrait | TRMNL X quadrant, landscape |
 | --- | --- |
 | ![Surface Survey filling a TRMNL X portrait screen](docs/screenshots/surface-survey-x-portrait.png) | ![Docking Clearance quadrant with berth A-02 and a station diagram](docs/screenshots/docking-clearance-x-quadrant.png) |
 | **Horizontal half, landscape** | **Vertical half, landscape** |
 | ![Boarding Pass across a wide TRMNL X half slot](docs/screenshots/boarding-pass-x-half-horizontal.png) | ![Mission Brief in a tall TRMNL X half slot](docs/screenshots/mission-brief-x-half-vertical.png) |
 
-These are local renders. The first seven previews are 800 × 480. The full-screen X landscape layout fits the original 5:3 artwork
-inside the panel. Survey maps use black stippling for shaded slopes on 1-bit
+These are local renders. The first seven previews are 800 × 480.
+Survey maps use black stippling for shaded slopes on 1-bit
 displays and up to two gray relief tones on displays that support them. The
 daily seed varies the orientation, size, and shape of the terrain within each
 landform family. Contour spacing follows the total elevation range.

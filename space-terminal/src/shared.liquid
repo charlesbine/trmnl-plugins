@@ -30,7 +30,7 @@
     src: url("https://raw.githubusercontent.com/rektdeckard/departure-mono/75152a3/public/assets/DepartureMono-1.500.woff2") format("woff2");
   }
 
-  /* The full-screen artwork uses an 800-unit canvas that scales as one piece. */
+  /* Full-screen landscape layouts share an 800-unit design width. */
   .departure-pass, .terminal-screen { container-type: inline-size; }
 
   .departure-pass,
@@ -847,6 +847,56 @@
     line-height: 14px;
   }
   .st-survey-datum b { display: inline-block; width: 14px; font-weight: normal; }
+
+  /* On taller landscape panels the width determines zoom. Let the inset
+     canvas take the remaining height and reflow its contents within it. */
+  @container terminal-display (1/1 < aspect-ratio < 5/3) {
+    .view--full > :is(.terminal-screen, .departure-pass) { height: auto; }
+
+    .departure-main, .departure-stub { height: auto; bottom: 23px; }
+    .departure-content { display: flex; flex-direction: column; bottom: 62px; }
+    .departure-route, .departure-fields, .departure-times { margin-top: auto; }
+
+    .terminal-board-frame {
+      display: grid;
+      grid-template-rows: auto auto repeat(5, 1fr) 44px;
+    }
+    .terminal-board-row:not(.terminal-board-columns) { height: auto; }
+
+    .terminal-status { display: flex; flex-direction: column; align-items: stretch; }
+    .terminal-status-grid { flex: 2; grid-auto-rows: 1fr; }
+    .terminal-module { height: auto; display: flex; flex-direction: column; }
+    .terminal-module-data { margin-block: auto; }
+    .terminal-graphs { flex: 1; }
+    .terminal-graphs > div { display: flex; flex-direction: column; }
+    .terminal-graph { flex: 1; }
+
+    .terminal-brief, .st-signal { place-items: stretch; place-content: stretch; }
+    .terminal-brief { display: grid; grid-template-rows: auto 5fr 4fr; }
+    .terminal-brief-main { height: auto; grid-template-columns: 1fr 42%; }
+    .terminal-brief-details { gap: 0.65em; font-size: 2cqw; }
+    .terminal-ship svg { width: 100%; height: auto; }
+    .terminal-brief-panels { height: auto; }
+    .terminal-brief-panel { display: flex; flex-direction: column; justify-content: space-between; }
+    .terminal-transfer { flex: 1; }
+    .terminal-vessel-row { margin-bottom: 0; }
+  }
+
+  /* The 4:3 chart has room for a full-width map with a legend below. */
+  @container terminal-display (1/1 < aspect-ratio <= 4/3) {
+    .st-survey-plate { grid-template: 1fr auto 1fr / minmax(0, 1fr); }
+    .st-survey-chart { display: contents; }
+    .st-survey-head, .st-survey-notes {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 14px;
+    }
+    .st-survey-map { height: auto; aspect-ratio: 560 / 350; }
+    .st-survey-notes { border-left: 0; border-top: 2px solid; }
+    .st-survey-reading, .st-survey-datum { padding: 0; border: 0; }
+    .st-survey-reading { display: flex; align-items: baseline; gap: 8px; }
+    .st-survey-reading strong { margin: 0; }
+    .st-survey-datum { grid-template-columns: auto auto; }
+    .st-survey-datum span { grid-column: 1 / -1; }
+  }
 </style>
 
 {% template terminal_station_map %}
