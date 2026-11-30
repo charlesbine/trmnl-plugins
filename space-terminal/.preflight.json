@@ -46,6 +46,13 @@
       },
       "expect_text": "DISTRESS BEACON"
     },
+    "signal_at_split": {
+      "now": "2027-02-13T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "signal_intercept"
+      },
+      "expect_text": "DEEP FIELD"
+    },
     "surface_survey": {
       "now": "2026-11-13T00:00:00Z",
       "custom_fields": {

@@ -251,7 +251,7 @@
     </section>
   </div>
 </main>
-{% else %}
+{% when 'boarding_pass' %}
 <div class="layout departure-pass">
   <div class="departure-ticket">
     <section class="departure-main">
@@ -319,7 +319,11 @@
     </aside>
   </div>
 </div>
+{% else %}
+  {% render "terminal_unavailable" %}
 {% endcase %}
+{% unless screen == 'unavailable' %}
 <div class="terminal-portrait">
   {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, status: status, brief: brief, dock: dock, signal: signal, survey: survey, survey_depth: survey_depth %}
 </div>
+{% endunless %}

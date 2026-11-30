@@ -9,6 +9,17 @@
 {% assign status = IDX_0.system_status | default: system_status %}
 {% assign brief = IDX_0.mission_brief | default: mission_brief %}
 {% assign ticket = IDX_0.ticket | default: ticket %}
+{% assign primary = nil %}
+{% case screen %}
+{% when 'boarding_pass' %}{% assign primary = ticket.flight %}
+{% when 'departure_board' %}{% assign primary = board.destinations %}
+{% when 'system_status' %}{% assign primary = status.systems %}
+{% when 'mission_brief' %}{% assign primary = brief.details.objective %}
+{% when 'docking_clearance' %}{% assign primary = dock.berth %}
+{% when 'signal_intercept' %}{% assign primary = signal.trace %}
+{% when 'surface_survey' %}{% if survey.relief != nil %}{% assign primary = survey.contours %}{% endif %}
+{% endcase %}
+{% unless primary and primary != empty %}{% assign screen = 'unavailable' %}{% endunless %}
 {% assign carrier = ticket.carrier %}
 {% assign document_type = ticket.document_type %}
 {% assign passenger = ticket.passenger %}
@@ -389,6 +400,15 @@
   }
   .terminal-fraction-route span { display: block; }
   .terminal-fraction-route small { display: none; }
+  .screen--1bit .departure-route .departure-label { font: bold 1.625cqw/1.2 monospace; }
+  .screen--1bit .terminal-fraction-ticket :is(small, span, p, .terminal-fraction-reading, .terminal-fraction-reading strong) {
+    font-family: monospace;
+  }
+  .screen--1bit .terminal-fraction-route small,
+  .screen--1bit .terminal-fraction-ticket .terminal-fraction-footer span {
+    font-weight: bold;
+    font-size: max(12px, var(--label));
+  }
   .terminal-fraction-passenger { border-top: 1px dashed; padding-top: var(--space); }
   .terminal-fraction-ticket-fields {
     display: grid; grid-template-columns: 1.35fr 1fr 0.85fr; gap: var(--space);
@@ -1016,17 +1036,22 @@
     {% assign grid = 'M374 4V236 M252 60H496 M252 180H496' %}
   {% endif %}
 {% endif %}
-{% assign marker_min = start | plus: 8 %}
-{% assign marker_max = start | plus: width | minus: 8 %}
+{% assign pane_end = start | plus: width %}
 <svg class="terminal-fraction-scope{% if width == 500 %} terminal-fraction-scope-main{% endif %}" viewBox="{{ start }} 0 {{ width }} 240" preserveAspectRatio="none" role="img" aria-label="{{ description }}">
   <g class="st-signal-grid"><path d="{{ grid }}"/></g>
   {% unless signal.distress or signal.kind == 'QUIET SCAN' %}
-    {% if signal_marker >= marker_min and signal_marker <= marker_max %}
-      <g class="st-signal-marker" transform="translate({{ signal_marker }},0)"><path d="M0 15V225"/><path d="M-7 4H7L0 14Z M-7 236H7L0 226Z"/></g>
+    {% if signal_marker >= start and signal_marker < pane_end %}
+      {% assign left = start | minus: signal_marker | at_least: -7 %}
+      {% assign right = pane_end | minus: signal_marker | at_most: 7 %}
+      <g class="st-signal-marker" transform="translate({{ signal_marker }},0)"><path d="M0 15V225"/><path d="M{{ left }} 4H{{ right }}L0 14Z M{{ left }} 236H{{ right }}L0 226Z"/></g>
     {% endif %}
   {% endunless %}
   <polyline class="st-signal-trace" points="{{ trace | escape }}"/>
 </svg>
+{% endtemplate %}
+
+{% template terminal_unavailable %}
+<div class="layout layout--col"><span class="title">Space Terminal</span><span class="label">Terminal data unavailable</span></div>
 {% endtemplate %}
 
 {% template terminal_compact %}
@@ -1157,10 +1182,12 @@
     <div class="terminal-fraction-reading">
       <p>{{ survey.feature | escape }}</p>
       <p><strong>{{ survey.relief | plus: 0 }} M</strong>RELIEF</p>
-      <p>● A{% if survey.site_b %} / ◇ B{% endif %}</p>
+      <p>●&nbsp;A{% if survey.site_b %} / ◇&nbsp;B{% endif %}</p>
     </div>
   </div>
   <footer class="terminal-fraction-footer"><span>{{ survey.status | escape }}</span><span>{{ survey.interval }} M CONTOURS</span></footer>
 </div>
+{% else %}
+  {% render "terminal_unavailable" %}
 {% endcase %}
 {% endtemplate %}

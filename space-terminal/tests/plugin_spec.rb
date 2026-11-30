@@ -4,11 +4,11 @@ require 'json'
 
 RSpec.describe 'Space Terminal' do
   config = JSON.parse(File.read('.preflight.json'))
-  screens = config.fetch('scenarios')
+  scenarios = config.fetch('scenarios')
   slots = %w[full half_horizontal half_vertical quadrant]
   displays = %w[og_png v2].product(%w[landscape portrait])
 
-  screens.each do |preset, scenario|
+  scenarios.each do |preset, scenario|
     views = %w[signal_intercept surface_survey].include?(preset) ? slots : %w[full]
     profiles = views == slots ? displays : displays.select { |_, orientation| orientation == 'landscape' }
     profiles.product(views).each do |(device, orientation), view|
@@ -48,6 +48,38 @@ RSpec.describe 'Space Terminal' do
           JS
         end
       end
+    end
+  end
+
+  slots.each do |view|
+    it "shows one unavailable state in #{view} when the merge arrives empty" do
+      screen = trmnl.render(view: view, transform: false, data: {})
+      expect(screen).to have_text('Terminal data unavailable').and(have_no_problems)
+      expect(screen.evaluate("document.querySelectorAll('.view .layout').length")).to eq(1)
+    end
+  end
+
+  presets = scenarios.values.map { |scenario| scenario.dig('custom_fields', 'terminal_screen') }.uniq
+  (presets + ['unknown']).each do |preset|
+    it "handles #{preset} without primary data" do
+      screen = trmnl.render(view: 'full', orientation: 'portrait', transform: false,
+                            data: { 'IDX_0' => { 'active_screen' => preset } })
+      expect(screen).to have_text('Terminal data unavailable').and(have_no_problems)
+    end
+  end
+
+  [['2026-11-17', 242, 0], ['2027-02-13', 248, 1], ['2027-01-04', 251, 1]].each do |day, x, pane|
+    it "keeps the split acquisition marker at #{x} in pane #{pane + 1}" do
+      screen = trmnl.render(device: 'og_png', view: 'half_vertical', orientation: 'portrait',
+                            now: "#{day}T00:00:00Z", custom_fields: { 'terminal_screen' => 'signal_intercept' })
+      markers = screen.evaluate(<<~JS)
+        [...document.querySelectorAll('.terminal-fraction-scope-split svg')]
+          .filter(svg => svg.getBoundingClientRect().width > 0)
+          .map(svg => svg.querySelector('.st-signal-marker')?.getAttribute('transform') ?? null)
+      JS
+      expected = [nil, nil]
+      expected[pane] = "translate(#{x},0)"
+      expect(markers).to eq(expected)
     end
   end
 

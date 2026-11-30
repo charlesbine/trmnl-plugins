@@ -27,7 +27,9 @@ The seven presets support full screen, horizontal half, vertical half, and
 quadrant. Wide slots set readouts beside diagrams. Tall slots stack them.
 The narrowest signal layouts split the waveform into two successive views, and
 tall survey layouts rotate the contour map to keep the sites in view. The map
-fills its panel in every slot.
+fills its panel in every slot. An acquisition marker on the waveform split
+appears at the start of the second view. If the selected preset has no data,
+all four layouts show “Terminal data unavailable.”
 
 All seven presets fill the TRMNL X's 1872 × 1404 landscape screen. Mission
 Brief gives the ship, readouts, and vessel gauges more room. Surface Survey
@@ -44,6 +46,8 @@ puts the readings below a full-width map.
 | ![Boarding Pass across a wide TRMNL X half slot](docs/screenshots/boarding-pass-x-half-horizontal.png) | ![Mission Brief in a tall TRMNL X half slot](docs/screenshots/mission-brief-x-half-vertical.png) |
 
 These are local renders. The first seven previews are 800 × 480.
+The [OG portrait quadrant](docs/screenshots/boarding-pass-og-portrait-quadrant.png)
+shows the 1-bit Boarding Pass with both boarding and departure times.
 Survey maps use black stippling for shaded slopes on 1-bit
 displays and up to two gray relief tones on displays that support them. The
 daily seed varies the orientation, size, and shape of the terrain within each

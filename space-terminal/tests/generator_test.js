@@ -19,11 +19,12 @@ test('the bundled TRMNL transform selects each preset and defaults to Daily Rota
       constructor(...args) { super(...(args.length ? args : [${date.getTime()}])); }
     };
     ${bundle}
-    console.log(JSON.stringify(inputs.map(run)));
+    console.log(JSON.stringify([...inputs.map(run), run(null), run()]));
   `], { input: JSON.stringify([...inputs, {}]), encoding: 'utf8' });
   assert.equal(execution.status, 0, execution.stderr);
   const expected = [...presets, undefined].map(preset => screenPayload(payload, preset) ?? screenPayload(payload, 'rotation'));
-  assert.deepEqual(JSON.parse(execution.stdout), expected);
+  const rotation = screenPayload(payload, 'rotation');
+  assert.deepEqual(JSON.parse(execution.stdout), [...expected, rotation, rotation]);
 });
 
 test('a fleet cycle visits every distinct hull once and is stable during the day', () => {
