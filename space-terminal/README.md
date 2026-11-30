@@ -35,6 +35,8 @@ puts the readings below a full-width map.
 
 ![Operation Nova on TRMNL X, with the Faraday spacecraft above the orbital transfer and vessel status panels](docs/screenshots/mission-brief-x-landscape.png)
 
+[The same mission in the previous 5:3 layout](docs/screenshots/mission-brief-x-before.png)
+
 | TRMNL X full screen, portrait | TRMNL X quadrant, landscape |
 | --- | --- |
 | ![Surface Survey filling a TRMNL X portrait screen](docs/screenshots/surface-survey-x-portrait.png) | ![Docking Clearance quadrant with berth A-02 and a station diagram](docs/screenshots/docking-clearance-x-quadrant.png) |
