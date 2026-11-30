@@ -148,8 +148,11 @@ RSpec.describe 'Space Terminal' do
 
   it 'places the compass and scale clear of survey sites near opposite corners' do
     data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data
-    data.fetch('surface_survey').merge!('site_x' => 185, 'site_y' => 90, 'site_b' => { 'x' => 440, 'y' => 310 })
+    data.fetch('surface_survey').merge!('site_x' => 185, 'site_y' => 90, 'site_b' => { 'x' => 440, 'y' => 310 },
+                                        'elevations' => [0])
     screen = trmnl.render(view: 'full', transform: false, data: data)
+    expect(screen.evaluate("[...document.querySelectorAll('.st-survey-datum div')].map(row => row.textContent.trim())"))
+      .to eq(['A +0 M'])
     expect(screen.evaluate(<<~JS)).to eq(true)
       (() => {
         const labels = [...document.querySelectorAll('.st-survey-map g > text')];

@@ -116,11 +116,14 @@
         <strong>{{ survey.relief | plus: 0 }} M</strong>
       </div>
       <div class="st-survey-state">{{ survey.status | escape }}{% if survey.interval %}<p>CONTOURS {{ survey.interval | escape }} M</p>{% endif %}</div>
-      {% if survey.elevations %}
+      {% assign elevation_a = survey.elevations[0] | strip %}
+      {% assign elevation_b = survey.elevations[1] | strip %}
+      {% unless survey.site_b %}{% assign elevation_b = '' %}{% endunless %}
+      {% if elevation_a != empty or elevation_b != empty %}
         <div class="st-survey-datum">
           <span>ABOVE DATUM</span>
-          <div><b>A</b> +{{ survey.elevations[0] | escape }} M</div>
-          {% if survey.site_b %}<div><b>B</b> +{{ survey.elevations[1] | escape }} M</div>{% endif %}
+          {% if elevation_a != empty %}<div><b>A</b> +{{ elevation_a | escape }} M</div>{% endif %}
+          {% if elevation_b != empty %}<div><b>B</b> +{{ elevation_b | escape }} M</div>{% endif %}
         </div>
       {% endif %}
     </aside>
