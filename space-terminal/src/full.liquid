@@ -105,12 +105,12 @@
         <span>RELIEF</span>
         <strong>{{ survey.relief | plus: 0 }} M</strong>
       </div>
-      <div class="st-survey-state">{{ survey.status | escape }}{% if survey.interval %}<p>CONTOURS {{ survey.interval }} M</p>{% endif %}</div>
+      <div class="st-survey-state">{{ survey.status | escape }}{% if survey.interval %}<p>CONTOURS {{ survey.interval | escape }} M</p>{% endif %}</div>
       {% if survey.elevations %}
         <div class="st-survey-datum">
           <span>ABOVE DATUM</span>
-          <div><b>A</b> +{{ survey.elevations[0] }} M</div>
-          {% if survey.site_b %}<div><b>B</b> +{{ survey.elevations[1] }} M</div>{% endif %}
+          <div><b>A</b> +{{ survey.elevations[0] | escape }} M</div>
+          {% if survey.site_b %}<div><b>B</b> +{{ survey.elevations[1] | escape }} M</div>{% endif %}
         </div>
       {% endif %}
     </aside>
@@ -120,64 +120,63 @@
 <main class="layout terminal-screen">
   <div class="terminal-board-frame">
     <header class="terminal-board-header">
-      <div><h1>{{ board.title }}</h1><p>{{ board.subtitle }}</p></div>
-      <div class="terminal-clock">{{ board.telemetry.clock }} <small>:{{ board.telemetry.millis }}</small></div>
+      <div><h1>{{ board.title | escape }}</h1><p>{{ board.subtitle | escape }}</p></div>
+      <div class="terminal-clock">{{ board.telemetry.clock | escape }} <small>:{{ board.telemetry.millis | escape }}</small></div>
     </header>
     <div class="terminal-board-row terminal-board-columns">
-      <span>Flight</span><span>Code</span><span>{{ board.place_heading | default: 'Destination' }}</span><span>{{ board.time_heading | default: 'Departing' }}</span><span>Gate</span><span>Status</span>
+      <span>Flight</span><span>Code</span><span>{{ board.place_heading | default: 'Destination' | escape }}</span><span>{{ board.time_heading | default: 'Departing' | escape }}</span><span>Gate</span><span>Status</span>
     </div>
-    {% for row in board.destinations limit: 5 %}
-      {% assign flight_number = forloop.index0 | times: 111 | plus: 1000 %}
+    {% for row in rows limit: 5 %}
       <div class="terminal-board-row">
-        <span>{{ row.flight | default: flight_number }}</span><strong class="terminal-board-code">{{ row.code }}</strong>
-        <span>{{ row.name }}</span><span class="terminal-board-time">{{ row.time }}</span>
-        <span>{{ row.gate }}</span><span>{{ row.status }}</span>
+        <span>{{ row.flight | default: '—' | escape }}</span><strong class="terminal-board-code">{{ row.code | escape }}</strong>
+        <span>{{ row.name | escape }}</span><span class="terminal-board-time">{{ row.time | escape }}</span>
+        <span>{{ row.gate | escape }}</span><span>{{ row.status | escape }}</span>
       </div>
     {% endfor %}
     <footer class="terminal-board-footer">
-      <span>EXT_TEMP:{{ board.telemetry.temp }}　　POS: {{ board.telemetry.coordinates }}</span>
+      <span>EXT_TEMP:{{ board.telemetry.temp | escape }}　　POS: {{ board.telemetry.coordinates | escape }}</span>
       <span class="terminal-board-indicators">
         {% assign indicators = 'PWR,COM,NAV,SYS' | split: ',' %}
         {% for indicator in indicators %}<span>{{ indicator }} <i></i></span>{% endfor %}
       </span>
     </footer>
-    <div class="terminal-board-stamp"><span>TRMNL.SYS.v1.500</span><time>{{ board.telemetry.stamp }}</time></div>
+    <div class="terminal-board-stamp"><span>TRMNL.SYS.v1.500</span><time>{{ board.telemetry.stamp | escape }}</time></div>
   </div>
 </main>
 {% when 'system_status' %}
 <main class="layout terminal-screen terminal-status">
-  <div class="terminal-status-id"><span>SYS.STATUS.v2.3</span><span>RES:{{ trmnl.device.width | default: 800 }}x{{ trmnl.device.height | default: 480 }}</span></div>
+  <div class="terminal-status-id"><span>SYS.STATUS.v2.3</span><span>RES:{{ trmnl.device.width | default: 800 | escape }}x{{ trmnl.device.height | default: 480 | escape }}</span></div>
   <header class="terminal-status-header">
     <h1><strong>SYSTEM</strong> STATUS</h1>
-    <div class="terminal-status-state{% if status.systemStatus != 'NOMINAL' %} terminal-status-state--alert{% endif %}">[{{ status.systemStatus }}]</div>
+    <div class="terminal-status-state{% if status.systemStatus != 'NOMINAL' %} terminal-status-state--alert{% endif %}">[{{ status.systemStatus | escape }}]</div>
   </header>
   <div class="terminal-status-grid">
-    {% for system in status.systems %}
+    {% for system in systems %}
       <div class="terminal-module">
-        <div class="terminal-module-name">{{ system.name }}</div>
+        <div class="terminal-module-name">{{ system.name | escape }}</div>
         <div class="terminal-module-data">
-          <p>{{ system.status }}</p>
+          <p>{{ system.status | escape }}</p>
           <div class="terminal-meter-row">
             {% render "terminal_system_meter" with system: system %}
-            <span>{{ system.value }}%</span>
+            <span>{{ system.value | escape }}%</span>
           </div>
         </div>
       </div>
     {% endfor %}
   </div>
   <div class="terminal-graphs">
-    <div><div class="terminal-graph-heading"><span>CORE TEMP{% if status.temperature_profile %} / {{ status.temperature_profile }}{% endif %}</span><span>{{ status.temperature }} K</span></div>
+    <div><div class="terminal-graph-heading"><span>CORE TEMP{% if status.temperature_profile %} / {{ status.temperature_profile | escape }}{% endif %}</span><span>{{ status.temperature | escape }} K</span></div>
       <div class="terminal-graph">
         <svg viewBox="0 0 370 60" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points="{{ status.temperature_trace }}" fill="none" stroke="black" stroke-width="2"/>
+          <polyline points="{{ status.temperature_trace | escape }}" fill="none" stroke="black" stroke-width="2"/>
         </svg>
       </div>
     </div>
-    <div><div class="terminal-graph-heading"><span>RADIATION</span><span>{{ status.dose | default: '0.42' }} mSv</span></div>
+    <div><div class="terminal-graph-heading"><span>RADIATION</span><span>{{ status.dose | default: '—' | escape }} mSv</span></div>
       <div class="terminal-graph">
         <svg viewBox="0 0 372 60" preserveAspectRatio="none" aria-hidden="true">
           {% for height in status.radiation %}
-            <rect x="{{ forloop.index0 | times: 31 }}" y="{{ 60 | minus: height }}" width="28" height="{{ height }}"/>
+            <rect x="{{ forloop.index0 | times: 31 }}" y="{{ 60 | minus: height }}" width="28" height="{{ height | plus: 0 | at_least: 0 }}"/>
           {% endfor %}
         </svg>
       </div>
@@ -185,23 +184,23 @@
   </div>
   <div class="terminal-alert-title"><span>SYSTEM ALERTS</span></div>
   {% for alert in status.alerts %}
-    <div class="terminal-alert"><span>▪ {{ alert }}</span><time>{{ status.clock }}</time></div>
+    <div class="terminal-alert"><span>▪ {{ alert | escape }}</span><time>{{ status.clock | escape }}</time></div>
   {% endfor %}
 </main>
 {% when 'mission_brief' %}
 <main class="layout terminal-screen terminal-brief">
   <header class="terminal-brief-header">
-    <p>&gt; MISSION BRIEFING</p><p>&gt; {{ brief.missionCode }}</p>
+    <p>&gt; MISSION BRIEFING</p><p>&gt; {{ brief.missionCode | escape }}</p>
     <p>&gt; CLASSIFIED: LEVEL 3 <span class="terminal-brief-cursor"></span></p>
   </header>
   <div class="terminal-brief-main">
     <div class="terminal-brief-details">
-      <p><span>OBJECTIVE</span>{{ brief.details.objective }}</p>
-      <p><span>DURATION</span>{{ brief.details.duration }}</p>
-      <p><span>CREW</span>{{ brief.details.crew }}</p>
-      <p><span>CARGO</span>{{ brief.details.cargo }}</p>
-      <p><span>FUEL</span>{{ brief.details.fuel }}</p>
-      <p><span>RISK</span>{{ brief.details.risk }}</p>
+      <p><span>OBJECTIVE</span>{{ brief.details.objective | escape }}</p>
+      <p><span>DURATION</span>{{ brief.details.duration | escape }}</p>
+      <p><span>CREW</span>{{ brief.details.crew | escape }}</p>
+      <p><span>CARGO</span>{{ brief.details.cargo | escape }}</p>
+      <p><span>FUEL</span>{{ brief.details.fuel | escape }}</p>
+      <p><span>RISK</span>{{ brief.details.risk | escape }}</p>
     </div>
     {% if brief.ship.model %}
       <figure class="terminal-ship">
@@ -214,8 +213,8 @@
           <path fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" d="{{ brief.ship.etch | escape }}"/>
         </svg>
         <figcaption>
-          <div><strong>{{ brief.ship.name }}</strong> <span>{{ brief.ship.model }}</span></div>
-          <div>{{ brief.ship.role }}</div>
+          <div><strong>{{ brief.ship.name | escape }}</strong> <span>{{ brief.ship.model | escape }}</span></div>
+          <div>{{ brief.ship.role | escape }}</div>
         </figcaption>
       </figure>
     {% endif %}
@@ -258,20 +257,20 @@
       <header class="departure-header">
         <div>
           <div class="departure-brand"><span class="departure-brand-heavy">KÁRMÁN</span><span class="departure-brand-light">SPACELINES</span></div>
-          <div class="departure-micro">{{ document_type }}</div>
+          <div class="departure-micro">{{ document_type | escape }}</div>
         </div>
-        <div class="departure-header-meta">CLASS: {{ cabin_class }}</div>
+        <div class="departure-header-meta">CLASS: {{ cabin_class | escape }}</div>
       </header>
 
       <div class="departure-main-body">
         <div class="departure-content">
           <div class="departure-label">PASSENGER NAME</div>
-          <div class="departure-passenger">{{ passenger }}</div>
+          <div class="departure-passenger">{{ passenger | escape }}</div>
 
           <div class="departure-route">
             <div>
               <div class="departure-label">FROM</div>
-              <div class="departure-place">{{ origin }}</div>
+              <div class="departure-place">{{ origin | escape }}</div>
             </div>
             <div class="departure-route-mark">
               <span class="departure-route-line"></span>
@@ -279,29 +278,29 @@
             </div>
             <div>
               <div class="departure-label">TO</div>
-              <div class="departure-place">{{ destination }}</div>
+              <div class="departure-place">{{ destination | escape }}</div>
             </div>
           </div>
 
           <div class="departure-fields">
-            <div><div class="departure-label">FLIGHT</div><div class="departure-value">{{ flight }}</div></div>
-            <div><div class="departure-label">GATE</div><div class="departure-value">{{ gate }}</div></div>
-            <div><div class="departure-label">SEAT</div><div class="departure-value">{{ seat }}</div></div>
+            <div><div class="departure-label">FLIGHT</div><div class="departure-value">{{ flight | escape }}</div></div>
+            <div><div class="departure-label">GATE</div><div class="departure-value">{{ gate | escape }}</div></div>
+            <div><div class="departure-label">SEAT</div><div class="departure-value">{{ seat | escape }}</div></div>
           </div>
 
           <div class="departure-times">
-            <div><div class="departure-label">DEPARTURE</div><div class="departure-value">{{ departure }}</div></div>
-            <div><div class="departure-label">BOARDING</div><div class="departure-value">{{ boarding }}</div></div>
+            <div><div class="departure-label">DEPARTURE</div><div class="departure-value">{{ departure | escape }}</div></div>
+            <div><div class="departure-label">BOARDING</div><div class="departure-value">{{ boarding | escape }}</div></div>
           </div>
         </div>
 
         <div class="departure-barcode-block">
           <svg class="departure-barcode-svg" viewBox="0 0 560 40" aria-hidden="true">
             {% for bar in ticket.barcode_bars %}
-              <rect x="{{ bar.x }}" y="0" width="{{ bar.width }}" height="40"/>
+              <rect x="{{ bar.x | plus: 0 | at_least: 0 }}" y="0" width="{{ bar.width | plus: 0 | at_least: 0 }}" height="40"/>
             {% endfor %}
           </svg>
-          <div class="departure-barcode-text">{{ barcode }}</div>
+          <div class="departure-barcode-text">{{ barcode | escape }}</div>
         </div>
       </div>
     </section>
@@ -309,9 +308,9 @@
     <aside class="departure-stub">
       <div class="departure-stub-body">
         <span class="departure-stub-column departure-stub-column--label">BOARDING STUB</span>
-        <span class="departure-stub-column departure-stub-column--flight">{{ flight }}</span>
-        <span class="departure-stub-column departure-stub-column--gate">{{ gate }}</span>
-        <span class="departure-stub-column departure-stub-column--seat">{{ seat }}</span>
+        <span class="departure-stub-column departure-stub-column--flight">{{ flight | escape }}</span>
+        <span class="departure-stub-column departure-stub-column--gate">{{ gate | escape }}</span>
+        <span class="departure-stub-column departure-stub-column--seat">{{ seat | escape }}</span>
       </div>
       <div class="departure-stub-code">
         <svg class="departure-barcode-svg" viewBox="0 0 90 25" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="3" height="25"/><rect x="4" y="0" width="1" height="25"/><rect x="8" y="0" width="4" height="25"/><rect x="15" y="0" width="5" height="25"/><rect x="21" y="0" width="4" height="25"/><rect x="26" y="0" width="3" height="25"/><rect x="30" y="0" width="1" height="25"/><rect x="32" y="0" width="3" height="25"/><rect x="38" y="0" width="4" height="25"/><rect x="43" y="0" width="5" height="25"/><rect x="51" y="0" width="5" height="25"/><rect x="59" y="0" width="5" height="25"/><rect x="65" y="0" width="1" height="25"/><rect x="67" y="0" width="3" height="25"/><rect x="71" y="0" width="1" height="25"/><rect x="75" y="0" width="3" height="25"/><rect x="82" y="0" width="4" height="25"/><rect x="87" y="0" width="1" height="25"/><rect x="89" y="0" width="3" height="25"/></svg>
@@ -324,6 +323,6 @@
 {% endcase %}
 {% unless screen == 'unavailable' %}
 <div class="terminal-portrait">
-  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, status: status, brief: brief, dock: dock, signal: signal, survey: survey, survey_depth: survey_depth %}
+  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, rows: rows, status: status, systems: systems, brief: brief, dock: dock, signal: signal, split_at: split_at, survey: survey, survey_depth: survey_depth %}
 </div>
 {% endunless %}

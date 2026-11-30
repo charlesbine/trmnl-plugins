@@ -68,6 +68,43 @@ RSpec.describe 'Space Terminal' do
     end
   end
 
+  [
+    ['departure_board', { 'destinations' => [{}, { 'time' => '12:00', 'code' => ' ' }] }],
+    ['signal_intercept', { 'trace' => '  ' }],
+    ['signal_intercept', { 'trace' => '0,120' }],
+    ['signal_intercept', { 'trace' => '0,120 4,missing' }]
+  ].each do |preset, payload|
+    it "shows unavailable for #{preset} with #{payload.inspect}" do
+      screen = trmnl.render(view: 'quadrant', transform: false, data: { 'active_screen' => preset, preset => payload })
+      expect(screen).to have_text('Terminal data unavailable').and(have_no_problems)
+    end
+  end
+
+  %w[full quadrant].each do |view|
+    it "keeps usable departures and literal angle brackets in #{view}" do
+      row = { 'code' => 'ENC', 'time' => '08:26', 'gate' => 'B08' }
+      board = { 'title' => 'Boards <East>', 'destinations' => [{ 'code' => 'BAD' }, row] }
+      screen = trmnl.render(view: view, transform: false, data: { 'active_screen' => 'departure_board', 'departure_board' => board })
+      expect(screen).to have_text('Boards <East>').and(have_text('B08')).and(have_no_problems)
+      expect(screen).not_to have_text('BAD')
+    end
+  end
+
+  it 'uses the supplied fuel and leaves absent vessel readings unknown' do
+    brief = { 'details' => { 'objective' => 'SURVEY EUROPA', 'fuel' => '41% CAPACITY' } }
+    screen = trmnl.render(view: 'quadrant', transform: false, data: { 'active_screen' => 'mission_brief', 'mission_brief' => brief })
+    expect(screen.evaluate("[...document.querySelectorAll('progress')].map(gauge => gauge.value)")).to eq([41])
+    expect(screen).to have_text('—')
+  end
+
+  it 'shows an unsplit waveform when the samples have no point at the split' do
+    signal = { 'trace' => '0,120 500,118', 'kind' => 'QUIET SCAN' }
+    screen = trmnl.render(view: 'half_vertical', orientation: 'portrait', transform: false,
+                          data: { 'active_screen' => 'signal_intercept', 'signal_intercept' => signal })
+    expect(screen.box('.terminal-fraction-scope').width).to be_positive
+    expect(screen.evaluate("document.querySelector('.terminal-fraction-scope-split') === null")).to eq(true)
+  end
+
   [['2026-11-17', 242, 0], ['2027-02-13', 248, 1], ['2027-01-04', 251, 1]].each do |day, x, pane|
     it "keeps the split acquisition marker at #{x} in pane #{pane + 1}" do
       screen = trmnl.render(device: 'og_png', view: 'half_vertical', orientation: 'portrait',
@@ -80,6 +117,14 @@ RSpec.describe 'Space Terminal' do
       expected = [nil, nil]
       expected[pane] = "translate(#{x},0)"
       expect(markers).to eq(expected)
+      expect(screen.evaluate(<<~JS)).to eq(true)
+        (() => {
+          const marker = document.querySelector('.terminal-fraction-scope-split .st-signal-marker');
+          const frame = marker.ownerSVGElement.getBoundingClientRect();
+          const arrows = marker.getBoundingClientRect();
+          return arrows.left >= frame.left + 2 && arrows.right <= frame.right - 2;
+        })()
+      JS
     end
   end
 

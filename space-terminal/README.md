@@ -29,7 +29,9 @@ The narrowest signal layouts split the waveform into two successive views, and
 tall survey layouts rotate the contour map to keep the sites in view. The map
 fills its panel in every slot. An acquisition marker on the waveform split
 appears at the start of the second view. If the selected preset has no data,
-all four layouts show “Terminal data unavailable.”
+all four layouts show “Terminal data unavailable.” A departure needs a code
+and a time to appear on the board. A waveform needs at least two coordinate
+pairs to appear on the scope. [See the marker at the split on the OG](docs/screenshots/signal-at-split-og.png).
 
 All seven presets fill the TRMNL X's 1872 × 1404 landscape screen. Mission
 Brief gives the ship, readouts, and vessel gauges more room. Surface Survey
@@ -48,6 +50,8 @@ puts the readings below a full-width map.
 These are local renders. The first seven previews are 800 × 480.
 The [OG portrait quadrant](docs/screenshots/boarding-pass-og-portrait-quadrant.png)
 shows the 1-bit Boarding Pass with both boarding and departure times.
+The [Departure Board in the same slot](docs/screenshots/departure-board-og-portrait-quadrant.png)
+keeps all five gate codes visible.
 Survey maps use black stippling for shaded slopes on 1-bit
 displays and up to two gray relief tones on displays that support them. The
 daily seed varies the orientation, size, and shape of the terrain within each

@@ -11,13 +11,44 @@
 {% assign ticket = IDX_0.ticket | default: ticket %}
 {% assign primary = nil %}
 {% case screen %}
-{% when 'boarding_pass' %}{% assign primary = ticket.flight %}
-{% when 'departure_board' %}{% assign primary = board.destinations %}
-{% when 'system_status' %}{% assign primary = status.systems %}
-{% when 'mission_brief' %}{% assign primary = brief.details.objective %}
-{% when 'docking_clearance' %}{% assign primary = dock.berth %}
-{% when 'signal_intercept' %}{% assign primary = signal.trace %}
-{% when 'surface_survey' %}{% if survey.relief != nil %}{% assign primary = survey.contours %}{% endif %}
+{% when 'boarding_pass' %}{% assign primary = ticket.flight | strip %}
+{% when 'departure_board' %}
+  {% assign rows = '' | split: ',' %}
+  {% for row in board.destinations %}
+    {% assign code = row.code | strip %}
+    {% assign time = row.time | strip %}
+    {% if code != empty and time != empty %}
+      {% assign entry = board.destinations | slice: forloop.index0, 1 %}
+      {% assign rows = rows | concat: entry %}
+    {% endif %}
+  {% endfor %}
+  {% assign primary = rows %}
+{% when 'system_status' %}
+  {% assign systems = status.systems | where: 'name' | where: 'value' %}
+  {% assign primary = systems %}
+{% when 'mission_brief' %}{% assign primary = brief.details.objective | strip %}
+{% when 'docking_clearance' %}{% assign primary = dock.berth | strip %}
+{% when 'signal_intercept' %}
+  {% assign samples = signal.trace | split: ' ' %}
+  {% if samples.size >= 2 %}
+    {% assign primary = samples %}
+    {% assign last_x = -1 %}
+    {% for sample in samples %}
+      {% assign xy = sample | split: ',' %}
+      {% assign x = xy[0] | plus: 0 %}
+      {% assign y = xy[1] | plus: 0 %}
+      {% capture point %}{{ x }},{{ y }}{% endcapture %}
+      {% if xy.size != 2 or sample != point or x <= last_x or x > 500 or y < 0 or y > 240 %}
+        {% assign primary = nil %}{% break %}
+      {% endif %}
+      {% if x == 248 and forloop.first == false and forloop.last == false %}{% assign split_at = forloop.index0 %}{% endif %}
+      {% assign last_x = x %}
+    {% endfor %}
+  {% endif %}
+{% when 'surface_survey' %}
+  {% if survey.relief != nil and survey.site_x != nil and survey.site_y != nil %}
+    {% assign primary = survey.contours | join: '' | strip %}
+  {% endif %}
 {% endcase %}
 {% unless primary and primary != empty %}{% assign screen = 'unavailable' %}{% endunless %}
 {% assign carrier = ticket.carrier %}
@@ -427,6 +458,7 @@
   .terminal-fraction-board-row > :last-child { text-align: right; }
   .terminal-fraction-board-head { border-top: 0; padding-bottom: 0.3em; }
   .board-heading-narrow { display: none; }
+  .screen--1bit .terminal-fraction-board-row .board-gate { font: bold max(12px, var(--label))/1.2 monospace; }
   .terminal-fraction-board-time { font-size: 1.28em; }
   .terminal-fraction-board .board-place { white-space: normal; }
   .terminal-fraction-board .board-place strong { font-size: 1.22em; }
@@ -967,11 +999,14 @@
 {% template terminal_vessel_gauges %}
 {% assign fuel = brief.details.fuel | split: '%' | first %}
 {% assign labels = 'FUEL,O2,POWER,HULL' | split: ',' %}
-{% assign defaults = '85,98,92,100' | split: ',' %}
 {% for label in labels %}
-  {% assign reading = brief.gauges[forloop.index0].value | default: defaults[forloop.index0] %}
-  {% if label == 'FUEL' %}{% assign reading = fuel %}{% endif %}
-  <div class="terminal-vessel-row"><span>{{ label }}</span><progress max="100" value="{{ reading }}" aria-label="{{ label }}"></progress><span>{{ reading }}%</span></div>
+  {% assign gauge = brief.gauges | where: 'label', label | first %}
+  {% assign reading = gauge.value %}
+  {% if label == 'FUEL' %}{% assign reading = reading | default: fuel %}{% endif %}
+  <div class="terminal-vessel-row"><span>{{ label }}</span>
+    {% if reading != nil and reading != empty %}<progress max="100" value="{{ reading | escape }}" aria-label="{{ label }}"></progress><span>{{ reading | escape }}%</span>
+    {% else %}<span></span><span>—</span>{% endif %}
+  </div>
 {% endfor %}
 {% endtemplate %}
 
@@ -1024,26 +1059,29 @@
 
 {% template terminal_signal_scope %}
 {% assign signal_marker = signal.marker | plus: 0 | at_least: 8 | at_most: 492 %}
-{% assign trace = signal.trace %}
+{% assign trace = signal.trace | strip %}
 {% assign grid = 'M125 4V236 M250 4V236 M375 4V236 M4 60H496 M4 180H496' %}
+{% assign view_start = start %}
+{% assign view_width = width %}
 {% if width != 500 %}
-  {% assign points = trace | split: ' ' %}
+  {% assign view_start = start | minus: 12 %}
+  {% assign view_width = width | plus: 24 %}
+  {% assign samples = trace | split: ' ' %}
   {% if start == 0 %}
-    {% assign trace = points | slice: 0, 63 | join: ' ' %}
+    {% assign count = split_at | plus: 1 %}
+    {% assign trace = samples | slice: 0, count | join: ' ' %}
     {% assign grid = 'M124 4V236 M4 60H244 M4 180H244' %}
   {% else %}
-    {% assign trace = points | slice: 62, 64 | join: ' ' %}
+    {% assign trace = samples | slice: split_at, samples.size | join: ' ' %}
     {% assign grid = 'M374 4V236 M252 60H496 M252 180H496' %}
   {% endif %}
 {% endif %}
 {% assign pane_end = start | plus: width %}
-<svg class="terminal-fraction-scope{% if width == 500 %} terminal-fraction-scope-main{% endif %}" viewBox="{{ start }} 0 {{ width }} 240" preserveAspectRatio="none" role="img" aria-label="{{ description }}">
+<svg class="terminal-fraction-scope{% if width == 500 and split_at %} terminal-fraction-scope-main{% endif %}" viewBox="{{ view_start }} 0 {{ view_width }} 240" preserveAspectRatio="none" role="img" aria-label="{{ description }}">
   <g class="st-signal-grid"><path d="{{ grid }}"/></g>
   {% unless signal.distress or signal.kind == 'QUIET SCAN' %}
     {% if signal_marker >= start and signal_marker < pane_end %}
-      {% assign left = start | minus: signal_marker | at_least: -7 %}
-      {% assign right = pane_end | minus: signal_marker | at_most: 7 %}
-      <g class="st-signal-marker" transform="translate({{ signal_marker }},0)"><path d="M0 15V225"/><path d="M{{ left }} 4H{{ right }}L0 14Z M{{ left }} 236H{{ right }}L0 226Z"/></g>
+      <g class="st-signal-marker" transform="translate({{ signal_marker }},0)"><path d="M0 15V225"/><path d="M-7 4H7L0 14Z M-7 236H7L0 226Z"/></g>
     {% endif %}
   {% endunless %}
   <polyline class="st-signal-trace" points="{{ trace | escape }}"/>
@@ -1062,56 +1100,56 @@
   <div class="terminal-fraction-body">
     <div class="terminal-fraction-ticket-route">
       <div class="terminal-fraction-route">
-        <div><small>FROM</small><strong>{{ ticket.origin_code }}</strong><span>{{ ticket.origin | escape }}</span></div>
+        <div><small>FROM</small><strong>{{ ticket.origin_code | escape }}</strong><span>{{ ticket.origin | escape }}</span></div>
         <span aria-hidden="true">TO</span>
-        <div><small>TO</small><strong>{{ ticket.destination_code }}</strong><span>{{ ticket.destination | escape }}</span></div>
+        <div><small>TO</small><strong>{{ ticket.destination_code | escape }}</strong><span>{{ ticket.destination | escape }}</span></div>
       </div>
       <p class="terminal-fraction-passenger">{{ ticket.passenger | escape }}</p>
     </div>
     <div class="terminal-fraction-ticket-fields">
-      <div class="terminal-fraction-reading">FLIGHT<strong>{{ ticket.flight }}</strong></div>
-      <div class="terminal-fraction-reading">GATE<strong>{{ ticket.gate }}</strong></div>
-      <div class="terminal-fraction-reading">SEAT<strong>{{ ticket.seat }}</strong></div>
+      <div class="terminal-fraction-reading">FLIGHT<strong>{{ ticket.flight | escape }}</strong></div>
+      <div class="terminal-fraction-reading">GATE<strong>{{ ticket.gate | escape }}</strong></div>
+      <div class="terminal-fraction-reading">SEAT<strong>{{ ticket.seat | escape }}</strong></div>
     </div>
     <svg class="terminal-fraction-barcode" viewBox="0 0 560 40" preserveAspectRatio="none" aria-hidden="true">
-      {% for bar in ticket.barcode_bars %}<rect x="{{ bar.x }}" width="{{ bar.width }}" height="40"/>{% endfor %}
+      {% for bar in ticket.barcode_bars %}<rect x="{{ bar.x | plus: 0 | at_least: 0 }}" width="{{ bar.width | plus: 0 | at_least: 0 }}" height="40"/>{% endfor %}
     </svg>
   </div>
-  <footer class="terminal-fraction-footer"><span>BOARD {{ ticket.boarding }}</span><span>DEPART {{ ticket.departure }}</span></footer>
+  <footer class="terminal-fraction-footer"><span>BOARD {{ ticket.boarding | escape }}</span><span>DEPART {{ ticket.departure | escape }}</span></footer>
 </div>
 {% when 'departure_board' %}
 <div class="layout terminal-fraction terminal-fraction-departures">
-  <header class="terminal-fraction-header"><h1>{{ board.title | escape }}</h1><span>{{ board.telemetry.stamp | slice: 0, 10 }}</span></header>
+  <header class="terminal-fraction-header"><h1>{{ board.title | escape }}</h1><span>{{ board.telemetry.stamp | slice: 0, 10 | escape }}</span></header>
   <div class="terminal-fraction-body">
     <div class="terminal-fraction-board" role="table" aria-label="{{ board.title | escape }}">
       <div class="terminal-fraction-board-row terminal-fraction-board-head" role="row">
         <span role="columnheader">TIME</span>
         <span role="columnheader">
-          <span class="board-heading-wide">{{ board.place_heading | default: 'DESTINATION' }}</span>
+          <span class="board-heading-wide">{{ board.place_heading | default: 'DESTINATION' | escape }}</span>
           <span class="board-heading-narrow">{% case board.place_heading %}{% when 'ORIGIN' %}FROM{% when 'CONNECTION' %}VIA{% else %}TO{% endcase %}</span>
         </span>
         <span role="columnheader">GATE</span><span role="columnheader">STATUS</span>
       </div>
-      {% for row in board.destinations limit: 5 %}
+      {% for row in rows limit: 5 %}
         <div class="terminal-fraction-board-row{% if forloop.index > 3 %} terminal-fraction-extended{% endif %}" role="row">
-          <span class="terminal-fraction-board-time" role="cell">{{ row.time }}</span>
-          <div class="board-place" role="cell"><strong>{{ row.code }}</strong><span>{{ row.name | escape }}</span></div>
-          <span role="cell">{{ row.gate }}</span><span role="cell"{% if row.status == 'DELAYED' or row.status == 'GATE CHANGE' or row.status == 'FINAL CALL' %} class="board-changed"{% endif %}>{{ row.status | escape }}</span>
+          <span class="terminal-fraction-board-time" role="cell">{{ row.time | escape }}</span>
+          <div class="board-place" role="cell"><strong>{{ row.code | escape }}</strong><span>{{ row.name | escape }}</span></div>
+          <span class="board-gate" role="cell">{{ row.gate | escape }}</span><span role="cell"{% if row.status == 'DELAYED' or row.status == 'GATE CHANGE' or row.status == 'FINAL CALL' %} class="board-changed"{% endif %}>{{ row.status | escape }}</span>
         </div>
       {% endfor %}
     </div>
   </div>
-  <footer class="terminal-fraction-footer"><span>KÁRMÁN SPACELINES</span><span>EXT {{ board.telemetry.temp }}</span></footer>
+  <footer class="terminal-fraction-footer"><span>KÁRMÁN SPACELINES</span><span>EXT {{ board.telemetry.temp | escape }}</span></footer>
 </div>
 {% when 'system_status' %}
 <div class="layout terminal-fraction terminal-fraction-status">
-  <header class="terminal-fraction-header"><h1 class="title">SYSTEM STATUS</h1><span>[{{ status.systemStatus }}]</span></header>
+  <header class="terminal-fraction-header"><h1 class="title">SYSTEM STATUS</h1><span>[{{ status.systemStatus | escape }}]</span></header>
   <div class="terminal-fraction-body">
     <div class="terminal-fraction-meters">
-      {% assign lowest = status.systems | sort: 'value' %}
+      {% assign lowest = systems | sort: 'value' %}
       {% for system in lowest limit: 6 %}
         <div class="terminal-fraction-meter{% if forloop.index > 3 %} terminal-fraction-extended{% endif %}{% if system.status != 'ONLINE' %} terminal-fraction-meter-alert{% endif %}">
-          <p><span>{{ system.name | escape }}</span><strong>{{ system.value }}%</strong></p>
+          <p><span>{{ system.name | escape }}</span><strong>{{ system.value | escape }}%</strong></p>
           {% render "terminal_system_meter" with system: system %}
         </div>
       {% endfor %}
@@ -1123,11 +1161,11 @@
       </svg>
     </figure>
   </div>
-  <footer class="terminal-fraction-footer"><span>CORE {{ status.temperature }} K</span><span>{{ status.dose | default: '0.42' }} mSv</span></footer>
+  <footer class="terminal-fraction-footer"><span>CORE {{ status.temperature | escape }} K</span><span>{{ status.dose | default: '—' | escape }} mSv</span></footer>
 </div>
 {% when 'mission_brief' %}
 <div class="layout terminal-fraction terminal-fraction-brief">
-  <header class="terminal-fraction-header"><h1>MISSION BRIEF</h1><span>RISK {{ brief.details.risk }}</span></header>
+  <header class="terminal-fraction-header"><h1>MISSION BRIEF</h1><span>RISK {{ brief.details.risk | escape }}</span></header>
   <div class="terminal-fraction-body">
     <div class="terminal-fraction-brief-summary">
       <h2 class="terminal-fraction-title">{{ brief.missionCode | escape }}</h2>
@@ -1143,7 +1181,7 @@
     </figure>
     <div class="terminal-fraction-gauges">{% render "terminal_vessel_gauges" with brief: brief %}</div>
   </div>
-  <footer class="terminal-fraction-footer"><span>DURATION {{ brief.details.duration }}</span><span>{{ brief.details.cargo | escape }}</span></footer>
+  <footer class="terminal-fraction-footer"><span>DURATION {{ brief.details.duration | escape }}</span><span>{{ brief.details.cargo | escape }}</span></footer>
 </div>
 {% when 'docking_clearance' %}
 <div class="layout terminal-fraction terminal-fraction-dock">
@@ -1162,11 +1200,13 @@
 <div class="layout terminal-fraction terminal-fraction-signal">
   <header class="terminal-fraction-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
   <div class="terminal-fraction-body">
-    {% render "terminal_signal_scope" with signal: signal, start: 0, width: 500, description: 'Signal waveform' %}
+    {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: 500, description: 'Signal waveform' %}
+    {% if split_at %}
     <div class="terminal-fraction-scope-split">
-      {% render "terminal_signal_scope" with signal: signal, start: 0, width: 248, description: 'First half of signal waveform' %}
-      {% render "terminal_signal_scope" with signal: signal, start: 248, width: 252, description: 'Second half of signal waveform' %}
+      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: 248, description: 'First half of signal waveform' %}
+      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 248, width: 252, description: 'Second half of signal waveform' %}
     </div>
+    {% endif %}
     <div class="terminal-fraction-reading"><p><strong>{{ signal.frequency | escape }}</strong>MHz</p><p>{{ signal.source | escape }}</p></div>
   </div>
   <footer class="terminal-fraction-footer"><span>{% if signal.distress %}SOS / ... --- ...{% else %}RECEIVER MONITOR{% endif %}</span><span>REPEAT {{ signal.repeat_interval | escape }}</span></footer>
@@ -1185,7 +1225,7 @@
       <p>●&nbsp;A{% if survey.site_b %} / ◇&nbsp;B{% endif %}</p>
     </div>
   </div>
-  <footer class="terminal-fraction-footer"><span>{{ survey.status | escape }}</span><span>{{ survey.interval }} M CONTOURS</span></footer>
+  <footer class="terminal-fraction-footer"><span>{{ survey.status | escape }}</span><span>{{ survey.interval | escape }} M CONTOURS</span></footer>
 </div>
 {% else %}
   {% render "terminal_unavailable" %}
