@@ -86,13 +86,23 @@
             <text x="72" y="-21" text-anchor="middle">SITE B</text>
           </g>
         {% endif %}
-        <g transform="translate(516 302)">
+        {% comment %}Keep the map key's 69-unit strip clear of both site markers, leaders and labels.{% endcomment %}
+        {% assign a_top = survey.site_y | minus: 58 %}{% assign a_bottom = survey.site_y | plus: 5 %}
+        {% assign b_top = survey.site_b.y | minus: 40 %}{% assign b_bottom = survey.site_b.y | plus: 8 %}
+        {% assign key_rows = '302,34,175,315' | split: ',' %}
+        {% for row in key_rows %}
+          {% assign key_top = row | minus: 34 %}{% assign key_bottom = row | plus: 35 %}
+          {% if key_top <= a_bottom and key_bottom >= a_top %}{% continue %}{% endif %}
+          {% if survey.site_b and key_top <= b_bottom and key_bottom >= b_top %}{% continue %}{% endif %}
+          {% assign key_y = row %}{% break %}
+        {% endfor %}
+        <g transform="translate(516 {{ key_y }})">
           <rect x="-16" y="-34" width="32" height="58" fill="white"/>
           <text x="0" y="-16" text-anchor="middle">N</text>
           <path d="M0-8l8 18-8-4-8 4Z" fill="black"/>
           <path d="M0 6v13" stroke="black" stroke-width="2"/>
         </g>
-        <g transform="translate(28 317)">
+        <g transform="translate(28 {{ key_y | plus: 15 }})">
           <rect x="-9" y="-23" width="192" height="43" fill="white"/>
           <text x="84" y="-3" text-anchor="middle">5 KM</text>
           <path d="M0 4v11m0-5h168m0-6v11" stroke="black" stroke-width="2" fill="none"/>

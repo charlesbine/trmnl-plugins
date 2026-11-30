@@ -146,6 +146,22 @@ RSpec.describe 'Space Terminal' do
     end
   end
 
+  it 'places the compass and scale clear of survey sites near opposite corners' do
+    data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data
+    data.fetch('surface_survey').merge!('site_x' => 185, 'site_y' => 90, 'site_b' => { 'x' => 440, 'y' => 310 })
+    screen = trmnl.render(view: 'full', transform: false, data: data)
+    expect(screen.evaluate(<<~JS)).to eq(true)
+      (() => {
+        const labels = [...document.querySelectorAll('.st-survey-map g > text')];
+        const bounds = text => labels.find(label => label.textContent === text).parentNode.getBoundingClientRect();
+        return ['SITE A', 'SITE B'].every(site => ['N', '5 KM'].every(key => {
+          const s = bounds(site), k = bounds(key);
+          return s.right < k.left || s.left > k.right || s.bottom < k.top || s.top > k.bottom;
+        }));
+      })()
+    JS
+  end
+
   [false, true].each do |wrapped|
     it "keeps an off-center survey site visible in the OG horizontal half (wrapped=#{wrapped})" do
       data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data.except('trmnl')
