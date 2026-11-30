@@ -32,7 +32,8 @@ to the full map so its marker stays visible. When a signal is acquired near the 
 so its peak, trough and marker stay together. If the selected preset has no data,
 all four layouts show “Terminal data unavailable.” A departure needs a code
 and a time to appear on the board. A waveform needs at least two coordinate
-pairs to appear on the scope. [See a center burst on the OG](docs/screenshots/signal-at-split-og.png).
+pairs to appear on the scope. If no acquisition position falls within its
+samples, the scope shows just the waveform. [See a center burst on the OG](docs/screenshots/signal-at-split-og.png).
 
 A Boarding Pass needs its passenger, route, gate, seat and times. Surface
 Survey needs at least one contour with a drawable first segment on its

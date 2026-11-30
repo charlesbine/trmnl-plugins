@@ -100,6 +100,19 @@ RSpec.describe 'Space Terminal' do
   end
 
   %w[full half_vertical].each do |view|
+    it "keeps the waveform in #{view} and draws markers only at reported positions within its samples" do
+      data = trmnl.transform(custom_fields: { 'terminal_screen' => 'signal_intercept' }).data
+      signal = data.fetch('signal_intercept')
+      signal.merge!('kind' => 'BURST', 'distress' => false, 'trace' => '0,120 248,72 500,118')
+      [nil, 'missing', -1, 501, 0, '500'].each do |marker|
+        signal['marker'] = marker
+        screen = trmnl.render(view: view, transform: false, data: data)
+        expect(screen.evaluate("document.querySelector('.st-signal-trace').getTotalLength()")).to be_positive
+        positions = screen.evaluate("[...document.querySelectorAll('.st-signal-marker')].map(el => el.getAttribute('transform'))")
+        expect(positions.uniq).to eq([0, '500'].include?(marker) ? ["translate(#{marker},0)"] : [])
+      end
+    end
+
     it "keeps an acquired signal visible in #{view} when a legacy flag is the string false" do
       data = trmnl.transform(now: '2026-11-17T00:00:00Z', custom_fields: { 'terminal_screen' => 'signal_intercept' }).data
       data.fetch('signal_intercept')['distress'] = 'false'

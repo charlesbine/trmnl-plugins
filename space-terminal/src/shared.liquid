@@ -77,14 +77,22 @@
   {% assign payload = signal %}
   {% assign fields = 'frequency,source,repeat_interval' %}
   {% assign split_x = 248 %}
-  {% assign marker = signal.marker | plus: 0 %}
-  {% unless signal.distress == true or signal.kind == 'QUIET SCAN' %}
-    {% if marker >= 168 and marker <= 248 %}{% assign split_x = 336 %}
-    {% elsif marker > 248 and marker <= 328 %}{% assign split_x = 160 %}{% endif %}
-  {% endunless %}
   {% capture points %}{% render "terminal_valid_trace" with trace: signal.trace, max_x: 500, max_y: 240 %}{% endcapture %}
   {% assign primary = points | strip %}
   {% assign samples = primary | split: ' ' %}
+  {% assign signal_marker = nil %}
+  {% unless signal.distress == true or signal.kind == 'QUIET SCAN' %}
+    {% assign marker_text = signal.marker | strip %}
+    {% assign marker = marker_text | plus: 0 %}
+    {% assign normalized = marker | append: '' %}
+    {% assign first_x = samples | first | split: ',' | first | plus: 0 %}
+    {% assign last_x = samples | last | split: ',' | first | plus: 0 %}
+    {% if normalized == marker_text and marker >= first_x and marker <= last_x %}
+      {% assign signal_marker = marker %}
+      {% if marker >= 168 and marker <= 248 %}{% assign split_x = 336 %}
+      {% elsif marker > 248 and marker <= 328 %}{% assign split_x = 160 %}{% endif %}
+    {% endif %}
+  {% endunless %}
   {% for sample in samples %}
     {% assign x = sample | split: ',' | first | plus: 0 %}
     {% if x == split_x and forloop.first == false and forloop.last == false %}{% assign split_at = forloop.index0 %}{% break %}{% endif %}
@@ -1185,8 +1193,14 @@
 <img class="{% if tall %}survey-tall{% else %}survey-wide{% endif %}" src="data:image/svg+xml;base64,{{ map_svg | base64_encode }}" alt="Topographic contours and survey sites">
 {% endtemplate %}
 
+{% template terminal_signal_marker %}
+{% assign left = 0 | minus: x | at_least: -7 %}{% assign right = 500 | minus: x | at_most: 7 %}
+<g class="st-signal-marker" transform="translate({{ x }},0)">
+  <path d="M0 15V225"/><path d="M{{ left }} 4H{{ right }}L0 14Z M{{ left }} 236H{{ right }}L0 226Z"/>
+</g>
+{% endtemplate %}
+
 {% template terminal_signal_scope %}
-{% assign signal_marker = signal.marker | plus: 0 | at_least: 8 | at_most: 492 %}
 {% assign trace = signal.trace | strip %}
 {% assign grid = 'M125 4V236 M250 4V236 M375 4V236 M4 60H496 M4 180H496' %}
 {% assign view_start = start %}
@@ -1208,11 +1222,9 @@
 {% assign pane_end = start | plus: width %}
 <svg class="terminal-fraction-scope{% if width == 500 and split_at %} terminal-fraction-scope-main{% endif %}" viewBox="{{ view_start }} 0 {{ view_width }} 240" preserveAspectRatio="none" role="img" aria-label="{{ description }}">
   <g class="st-signal-grid"><path d="{{ grid }}"/></g>
-  {% unless signal.distress == true or signal.kind == 'QUIET SCAN' %}
-    {% if signal_marker >= start and signal_marker < pane_end %}
-      <g class="st-signal-marker" transform="translate({{ signal_marker }},0)"><path d="M0 15V225"/><path d="M-7 4H7L0 14Z M-7 236H7L0 226Z"/></g>
-    {% endif %}
-  {% endunless %}
+  {% if signal_marker and signal_marker >= start and signal_marker <= pane_end %}
+    {% render "terminal_signal_marker" with x: signal_marker %}
+  {% endif %}
   <polyline class="st-signal-trace" points="{{ trace | escape }}"/>
 </svg>
 {% endtemplate %}
@@ -1329,12 +1341,12 @@
 <div class="layout terminal-fraction terminal-fraction-signal">
   <header class="terminal-fraction-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress == true %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
   <div class="terminal-fraction-body">
-    {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: 500, description: 'Signal waveform' %}
+    {% render "terminal_signal_scope" with signal: signal, signal_marker: signal_marker, split_at: split_at, start: 0, width: 500, description: 'Signal waveform' %}
     {% if split_at %}
     {% assign second_width = 500 | minus: split_x %}
     <div class="terminal-fraction-scope-split">
-      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: split_x, description: 'First section of signal waveform' %}
-      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: split_x, width: second_width, description: 'Second section of signal waveform' %}
+      {% render "terminal_signal_scope" with signal: signal, signal_marker: signal_marker, split_at: split_at, start: 0, width: split_x, description: 'First section of signal waveform' %}
+      {% render "terminal_signal_scope" with signal: signal, signal_marker: signal_marker, split_at: split_at, start: split_x, width: second_width, description: 'Second section of signal waveform' %}
     </div>
     {% endif %}
     <div class="terminal-fraction-reading"><p><strong>{{ signal.frequency | escape }}</strong>MHz</p><p>{{ signal.source | escape }}</p></div>
