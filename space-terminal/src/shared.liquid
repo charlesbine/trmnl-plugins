@@ -10,9 +10,15 @@
 {% assign brief = IDX_0.mission_brief | default: mission_brief %}
 {% assign ticket = IDX_0.ticket | default: ticket %}
 {% assign primary = nil %}
+{% assign fields = '' %}
 {% case screen %}
-{% when 'boarding_pass' %}{% assign primary = ticket.flight | strip %}
+{% when 'boarding_pass' %}
+  {% assign payload = ticket %}
+  {% assign fields = 'flight,passenger,origin,destination,origin_code,destination_code,gate,seat,boarding,departure' %}
+  {% assign primary = ticket %}
 {% when 'departure_board' %}
+  {% assign payload = board %}
+  {% assign fields = 'title' %}
   {% assign rows = '' | split: ',' %}
   {% for row in board.destinations %}
     {% assign code = row.code | strip %}
@@ -24,11 +30,31 @@
   {% endfor %}
   {% assign primary = rows %}
 {% when 'system_status' %}
+  {% assign payload = status %}
+  {% assign fields = 'systemStatus,temperature,temperature_trace' %}
   {% assign systems = status.systems | where: 'name' | where: 'value' %}
   {% assign primary = systems %}
-{% when 'mission_brief' %}{% assign primary = brief.details.objective | strip %}
-{% when 'docking_clearance' %}{% assign primary = dock.berth | strip %}
+{% when 'mission_brief' %}
+  {% assign payload = brief.details %}
+  {% assign fields = 'objective,duration,crew,cargo,fuel,risk' %}
+  {% assign primary = brief.missionCode | strip %}
+{% when 'docking_clearance' %}
+  {% assign payload = dock %}
+  {% assign fields = 'berth,destination,clearance,vessel,side,bearing,berth_angle' %}
+  {% assign angle = dock.berth_angle | plus: 0 %}
+  {% assign raw_angle = dock.berth_angle | append: '' %}
+  {% assign degrees = angle | append: '' %}
+  {% assign sector_offset = angle | modulo: 30 %}
+  {% if raw_angle == degrees and angle >= 0 and angle < 360 and sector_offset == 0 %}{% assign primary = dock %}{% endif %}
 {% when 'signal_intercept' %}
+  {% assign payload = signal %}
+  {% assign fields = 'frequency,source,repeat_interval' %}
+  {% assign split_x = 248 %}
+  {% assign marker = signal.marker | plus: 0 %}
+  {% unless signal.distress or signal.kind == 'QUIET SCAN' %}
+    {% if marker >= 168 and marker <= 248 %}{% assign split_x = 336 %}
+    {% elsif marker > 248 and marker <= 328 %}{% assign split_x = 160 %}{% endif %}
+  {% endunless %}
   {% assign samples = signal.trace | split: ' ' %}
   {% if samples.size >= 2 %}
     {% assign primary = samples %}
@@ -41,15 +67,49 @@
       {% if xy.size != 2 or sample != point or x <= last_x or x > 500 or y < 0 or y > 240 %}
         {% assign primary = nil %}{% break %}
       {% endif %}
-      {% if x == 248 and forloop.first == false and forloop.last == false %}{% assign split_at = forloop.index0 %}{% endif %}
+      {% if x == split_x and forloop.first == false and forloop.last == false %}{% assign split_at = forloop.index0 %}{% endif %}
       {% assign last_x = x %}
     {% endfor %}
   {% endif %}
 {% when 'surface_survey' %}
-  {% if survey.relief != nil and survey.site_x != nil and survey.site_y != nil %}
-    {% assign primary = survey.contours | join: '' | strip %}
-  {% endif %}
+  {% assign payload = survey %}
+  {% assign fields = 'world,sector,feature,relief,interval,status' %}
+  {% comment %}Each generated line starts with a move and either a straight or quadratic segment.{% endcomment %}
+  {% for contour in survey.contours %}
+    {% assign move = contour | slice: 0, 1 %}
+    {% unless move == 'M' %}{% continue %}{% endunless %}
+    {% assign start = contour | remove_first: 'M' | replace: 'M', ';' | replace: 'Z', ';' | replace: 't', ';' | split: ';' | first %}
+    {% assign points = start | replace: 'q', ' ' | replace: 'L', ' ' | replace: ',', ' ' | replace: '-', ' -' | split: ' ' %}
+    {% assign needed = 4 %}{% if start contains 'q' %}{% assign needed = 6 %}{% endif %}
+    {% if points.size < needed %}{% continue %}{% endif %}
+    {% assign primary = contour %}
+    {% for token in points limit: needed %}
+      {% assign number = token | plus: 0 | append: '' %}
+      {% if number != token %}{% assign primary = nil %}{% break %}{% endif %}
+    {% endfor %}
+    {% if primary %}{% break %}{% endif %}
+  {% endfor %}
+  {% for site in (1..2) %}
+    {% if site == 1 %}
+      {% assign raw_x = survey.site_x %}{% assign raw_y = survey.site_y %}
+      {% assign min_x = 124 %}{% assign max_x = 550 %}{% assign min_y = 57 %}
+    {% elsif survey.site_b %}
+      {% assign raw_x = survey.site_b.x %}{% assign raw_y = survey.site_b.y %}
+      {% assign min_x = 12 %}{% assign max_x = 456 %}{% assign min_y = 39 %}
+    {% else %}{% break %}{% endif %}
+    {% assign x = raw_x | plus: 0 %}{% assign y = raw_y | plus: 0 %}
+    {% assign expected = raw_x | append: ',' | append: raw_y %}
+    {% capture coordinates %}{{ x }},{{ y }}{% endcapture %}
+    {% if expected != coordinates or x < min_x or x > max_x or y < min_y or y > 338 %}
+      {% assign primary = nil %}{% break %}
+    {% endif %}
+  {% endfor %}
 {% endcase %}
+{% assign required = fields | split: ',' %}
+{% for field in required %}
+  {% assign value = payload[field] | strip %}
+  {% if value == empty %}{% assign primary = nil %}{% break %}{% endif %}
+{% endfor %}
 {% unless primary and primary != empty %}{% assign screen = 'unavailable' %}{% endunless %}
 {% assign carrier = ticket.carrier %}
 {% assign document_type = ticket.document_type %}
@@ -1070,11 +1130,12 @@
   {% if start == 0 %}
     {% assign count = split_at | plus: 1 %}
     {% assign trace = samples | slice: 0, count | join: ' ' %}
-    {% assign grid = 'M124 4V236 M4 60H244 M4 180H244' %}
   {% else %}
     {% assign trace = samples | slice: split_at, samples.size | join: ' ' %}
-    {% assign grid = 'M374 4V236 M252 60H496 M252 180H496' %}
   {% endif %}
+  {% assign mid = width | divided_by: 2 | plus: start %}
+  {% assign left = start | plus: 4 %}{% assign right = start | plus: width | minus: 4 %}
+  {% capture grid %}M{{ mid }} 4V236 M{{ left }} 60H{{ right }} M{{ left }} 180H{{ right }}{% endcapture %}
 {% endif %}
 {% assign pane_end = start | plus: width %}
 <svg class="terminal-fraction-scope{% if width == 500 and split_at %} terminal-fraction-scope-main{% endif %}" viewBox="{{ view_start }} 0 {{ view_width }} 240" preserveAspectRatio="none" role="img" aria-label="{{ description }}">
@@ -1202,9 +1263,10 @@
   <div class="terminal-fraction-body">
     {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: 500, description: 'Signal waveform' %}
     {% if split_at %}
+    {% assign second_width = 500 | minus: split_x %}
     <div class="terminal-fraction-scope-split">
-      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: 248, description: 'First half of signal waveform' %}
-      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 248, width: 252, description: 'Second half of signal waveform' %}
+      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: split_x, description: 'First section of signal waveform' %}
+      {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: split_x, width: second_width, description: 'Second section of signal waveform' %}
     </div>
     {% endif %}
     <div class="terminal-fraction-reading"><p><strong>{{ signal.frequency | escape }}</strong>MHz</p><p>{{ signal.source | escape }}</p></div>

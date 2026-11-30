@@ -27,11 +27,15 @@ The seven presets support full screen, horizontal half, vertical half, and
 quadrant. Wide slots set readouts beside diagrams. Tall slots stack them.
 The narrowest signal layouts split the waveform into two successive views, and
 tall survey layouts rotate the contour map to keep the sites in view. The map
-fills its panel in every slot. An acquisition marker on the waveform split
-appears at the start of the second view. If the selected preset has no data,
+fills its panel in every slot. When a signal is acquired near the midpoint, the split moves
+so its peak, trough and marker stay together. If the selected preset has no data,
 all four layouts show “Terminal data unavailable.” A departure needs a code
 and a time to appear on the board. A waveform needs at least two coordinate
-pairs to appear on the scope. [See the marker at the split on the OG](docs/screenshots/signal-at-split-og.png).
+pairs to appear on the scope. [See a center burst on the OG](docs/screenshots/signal-at-split-og.png).
+
+A Boarding Pass needs its passenger, route, gate, seat and times. Surface
+Survey needs drawable contours and room on the map for its site labels.
+The same checks apply to flat merge data and older `IDX_0`-wrapped payloads.
 
 All seven presets fill the TRMNL X's 1872 × 1404 landscape screen. Mission
 Brief gives the ship, readouts, and vessel gauges more room. Surface Survey
@@ -86,8 +90,11 @@ by Helena Zhang, distributed under the SIL Open Font License.
    one preset, choose it under **Screen**. TRMNL uses a 60-minute refresh
    interval. You can add the [plugin icon](docs/icon.png) from the settings page.
 
-The Static strategy and Serverless Node runtime generate the data on TRMNL.
-Setup requires no API key or separate JSON server.
+The Static strategy runs the bundled Serverless Node function on each refresh.
+On the first refresh the function generates the day's preset from the UTC date
+and the selected screen. Setup requires no API key, saved state or separate JSON
+server. TRMNL documents Static among the strategies that run a Serverless
+function in its [Saved State prerequisites and troubleshooting](https://help.trmnl.com/en/articles/16777795-saved-state).
 
 ## Local development
 

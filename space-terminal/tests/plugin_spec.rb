@@ -69,13 +69,20 @@ RSpec.describe 'Space Terminal' do
   end
 
   [
+    ['boarding_pass', { 'flight' => 'KS1701' }],
+    ['docking_clearance', { 'berth_angle' => 'unknown' }],
+    ['surface_survey', { 'contours' => ['unavailable'], 'shading' => [] }],
+    ['surface_survey', { 'contours' => ['M0 20', 'M10 30Z'] }],
     ['departure_board', { 'destinations' => [{}, { 'time' => '12:00', 'code' => ' ' }] }],
     ['signal_intercept', { 'trace' => '  ' }],
     ['signal_intercept', { 'trace' => '0,120' }],
     ['signal_intercept', { 'trace' => '0,120 4,missing' }]
   ].each do |preset, payload|
     it "shows unavailable for #{preset} with #{payload.inspect}" do
-      screen = trmnl.render(view: 'quadrant', transform: false, data: { 'active_screen' => preset, preset => payload })
+      key = preset == 'boarding_pass' ? 'ticket' : preset
+      data = trmnl.transform(custom_fields: { 'terminal_screen' => preset }).data
+      data[key] = preset == 'boarding_pass' ? payload : data.fetch(key).merge(payload)
+      screen = trmnl.render(view: 'quadrant', transform: false, data: data)
       expect(screen).to have_text('Terminal data unavailable').and(have_no_problems)
     end
   end
@@ -91,21 +98,33 @@ RSpec.describe 'Space Terminal' do
   end
 
   it 'uses the supplied fuel and leaves absent vessel readings unknown' do
-    brief = { 'details' => { 'objective' => 'SURVEY EUROPA', 'fuel' => '41% CAPACITY' } }
+    brief = { 'missionCode' => 'NOVA', 'details' => { 'objective' => 'SURVEY EUROPA', 'duration' => '12 SOLS',
+              'crew' => '6', 'cargo' => '2 TONS', 'risk' => 'LOW', 'fuel' => '41% CAPACITY' } }
     screen = trmnl.render(view: 'quadrant', transform: false, data: { 'active_screen' => 'mission_brief', 'mission_brief' => brief })
     expect(screen.evaluate("[...document.querySelectorAll('progress')].map(gauge => gauge.value)")).to eq([41])
     expect(screen).to have_text('—')
   end
 
   it 'shows an unsplit waveform when the samples have no point at the split' do
-    signal = { 'trace' => '0,120 500,118', 'kind' => 'QUIET SCAN' }
+    signal = { 'trace' => '0,120 500,118', 'kind' => 'QUIET SCAN', 'source' => 'DEEP FIELD',
+               'frequency' => '1420.406', 'repeat_interval' => '00:59' }
     screen = trmnl.render(view: 'half_vertical', orientation: 'portrait', transform: false,
                           data: { 'active_screen' => 'signal_intercept', 'signal_intercept' => signal })
     expect(screen.box('.terminal-fraction-scope').width).to be_positive
     expect(screen.evaluate("document.querySelector('.terminal-fraction-scope-split') === null")).to eq(true)
   end
 
-  [['2026-11-17', 242, 0], ['2027-02-13', 248, 1], ['2027-01-04', 251, 1]].each do |day, x, pane|
+  ['', 'left', 0, 561].each do |x|
+    it "shows unavailable when the survey callout cannot use site x=#{x.inspect}" do
+      survey = { 'world' => 'MARS', 'sector' => '01', 'feature' => 'RIDGE', 'relief' => 120,
+                 'interval' => 10, 'status' => 'COMPLETE', 'contours' => ['M0 20L560 30'], 'site_x' => x, 'site_y' => 150 }
+      screen = trmnl.render(view: 'full', transform: false,
+                            data: { 'active_screen' => 'surface_survey', 'surface_survey' => survey })
+      expect(screen).to have_text('Terminal data unavailable')
+    end
+  end
+
+  [['2026-11-17', 242, 0], ['2027-02-13', 248, 0], ['2027-01-04', 251, 1]].each do |day, x, pane|
     it "keeps the split acquisition marker at #{x} in pane #{pane + 1}" do
       screen = trmnl.render(device: 'og_png', view: 'half_vertical', orientation: 'portrait',
                             now: "#{day}T00:00:00Z", custom_fields: { 'terminal_screen' => 'signal_intercept' })
@@ -122,7 +141,7 @@ RSpec.describe 'Space Terminal' do
           const marker = document.querySelector('.terminal-fraction-scope-split .st-signal-marker');
           const frame = marker.ownerSVGElement.getBoundingClientRect();
           const arrows = marker.getBoundingClientRect();
-          return arrows.left >= frame.left + 2 && arrows.right <= frame.right - 2;
+          return arrows.left > frame.left + frame.width * 0.15 && arrows.right < frame.right - frame.width * 0.15;
         })()
       JS
     end
