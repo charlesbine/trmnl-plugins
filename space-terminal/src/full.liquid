@@ -74,17 +74,32 @@
           <text x="-94" y="-39" text-anchor="middle">SITE A</text>
         </g>
         {% if survey.site_b %}
+          {% assign a_left = survey.site_x | minus: 124 %}{% assign a_right = a_left | plus: 60 %}
+          {% assign a_top = survey.site_y | minus: 57 %}{% assign a_bottom = a_top | plus: 25 %}
+          {% assign b_left = survey.site_b.x | plus: 40 %}{% assign b_right = b_left | plus: 64 %}
+          {% assign b_top = survey.site_b.y | minus: 39 %}{% assign b_bottom = b_top | plus: 25 %}
+          {% if b_left <= a_right and b_right >= a_left and b_top <= a_bottom and b_bottom >= a_top %}
+            {% assign b_top = a_top | minus: 29 %}
+            {% if b_top < 1 %}{% assign b_top = survey.site_y | plus: 10 %}{% endif %}
+          {% endif %}
+          {% assign label_y = b_top | minus: survey.site_b.y %}
+          {% assign leader_y = label_y | plus: 13 %}
           <g transform="translate({{ survey.site_b.x | plus: 0 }},{{ survey.site_b.y | plus: 0 }})">
-            <path d="M0 0l28-26h14" stroke="white" stroke-width="7" fill="none"/>
-            <path d="M0 0l28-26h14" stroke="black" stroke-width="2" fill="none"/>
+            <path d="M0 0L28 {{ leader_y }}h14" stroke="white" stroke-width="7" fill="none"/>
+            <path d="M0 0L28 {{ leader_y }}h14" stroke="black" stroke-width="2" fill="none"/>
             <path d="M0-6l6 6-6 6-6-6Z" fill="white" stroke="black" stroke-width="2"/>
-            <rect x="40" y="-39" width="64" height="25" fill="white" stroke="black" stroke-width="2"/>
-            <text x="72" y="-21" text-anchor="middle">SITE B</text>
+            <rect x="40" y="{{ label_y }}" width="64" height="25" fill="white" stroke="black" stroke-width="2"/>
+            <text x="72" y="{{ label_y | plus: 18 }}" text-anchor="middle">SITE B</text>
           </g>
         {% endif %}
         {% comment %}Keep the map key's 69-unit strip clear of both site markers, leaders and labels.{% endcomment %}
         {% assign a_top = survey.site_y | minus: 58 %}{% assign a_bottom = survey.site_y | plus: 5 %}
-        {% assign b_top = survey.site_b.y | minus: 40 %}{% assign b_bottom = survey.site_b.y | plus: 8 %}
+        {% if survey.site_b %}
+          {% assign b_bottom = b_top | plus: 26 %}
+          {% assign b_top = b_top | minus: 1 %}
+          {% assign marker_top = survey.site_b.y | minus: 8 %}{% assign marker_bottom = survey.site_b.y | plus: 8 %}
+          {% assign b_top = b_top | at_most: marker_top %}{% assign b_bottom = b_bottom | at_least: marker_bottom %}
+        {% endif %}
         {% assign key_rows = '302,34,175,315' | split: ',' %}
         {% for row in key_rows %}
           {% assign key_top = row | minus: 34 %}{% assign key_bottom = row | plus: 35 %}
@@ -218,7 +233,7 @@
             <path d="M3 9V3H9 M191 3H197V9 M197 91V97H191 M9 97H3V91"/>
             <path d="M3 50H197 M100 3V97" stroke-dasharray="2 4"/>
           </g>
-          <path fill="white" d="{{ ship.hull | escape }}"/>
+          <path fill="white" d="{{ ship.hull | replace: ',', ' ' | escape }}"/>
           <path fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" d="{{ ship.etch | escape }}"/>
         </svg>
         <figcaption>

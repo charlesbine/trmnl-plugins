@@ -178,6 +178,19 @@ RSpec.describe 'Space Terminal' do
     JS
   end
 
+  it 'separates survey callouts when the secondary site lies to the left of the primary site' do
+    data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data
+    data.fetch('surface_survey').merge!('site_x' => 300, 'site_y' => 175, 'site_b' => { 'x' => 136, 'y' => 157 })
+    screen = trmnl.render(view: 'full', transform: false, data: data)
+    expect(screen.evaluate(<<~JS)).to eq(true)
+      (() => {
+        const sites = [...document.querySelectorAll('.st-survey-map text')].filter(el => el.textContent.startsWith('SITE'));
+        const [a, b] = sites.map(site => site.previousElementSibling.getBoundingClientRect());
+        return b.bottom < a.top || b.top > a.bottom;
+      })()
+    JS
+  end
+
   [false, true].each do |wrapped|
     it "keeps an off-center survey site visible in the OG horizontal half (wrapped=#{wrapped})" do
       data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data.except('trmnl')
@@ -222,6 +235,33 @@ RSpec.describe 'Space Terminal' do
       expect(screen.evaluate("document.querySelector('.terminal-ship, .terminal-fraction-ship')")).to be_nil
       summary = view == 'full' ? '.terminal-brief-details' : '.terminal-fraction-brief-summary'
       expect(screen.box(summary).width).to be > screen.box('.view').width * 0.55
+    end
+  end
+
+  it 'only reserves a mission figure for a hull with a visible filled outline' do
+    data = trmnl.transform(custom_fields: { 'terminal_screen' => 'mission_brief' }).data
+    ship = data.fetch('mission_brief').fetch('ship')
+    ['M10 48', 'M10 48Z', 'M10 48L20 48 30 48Z', 'M300 10L310 20V30Z', 'M10 48LZ'].each do |hull|
+      ship.merge!('hull' => hull, 'etch' => '')
+      screen = trmnl.render(view: 'quadrant', transform: false, data: data)
+      expect(screen.evaluate("document.querySelector('.terminal-fraction-ship')")).to be_nil
+    end
+    %w[M10,10Q20,0,30,10Z M10,10H20V20Z].each do |hull|
+      ship['hull'] = hull
+      screen = trmnl.render(view: 'quadrant', transform: false, data: data)
+      expect(screen.box('.terminal-fraction-ship').width).to be_positive
+    end
+  end
+
+  it 'renders the filled silhouette of every ship in the fleet' do
+    fleet = JSON.parse(IO.popen(['node', '--input-type=module', '-e',
+                                 "import { fleet } from './fleet.mjs'; console.log(JSON.stringify(fleet))"], &:read))
+    data = trmnl.transform(custom_fields: { 'terminal_screen' => 'mission_brief' }).data
+    fleet.each do |ship|
+      data.fetch('mission_brief')['ship'] = ship
+      screen = trmnl.render(view: 'full', transform: false, data: data)
+      expect(screen).to have_text(ship.fetch('name'))
+      expect(screen.evaluate("document.querySelector('.terminal-ship path[fill=white]').getBBox().width")).to be_positive
     end
   end
 

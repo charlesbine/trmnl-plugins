@@ -16,6 +16,57 @@
 {% if valid %}{{ trace | strip }}{% endif %}
 {% endtemplate %}
 
+{% template terminal_hull_area %}
+{% comment %}The fleet's first closed outline uses absolute M/L/H/V/Q commands on a 200 by 100 grid.
+Accumulate three times the signed double area so quadratic segments keep their exact area.{% endcomment %}
+{% assign path = hull | split: 'Z' | first | replace: ',', ' ' | replace: 'M', ' M ' | replace: 'L', ' L ' | replace: 'H', ' H ' | replace: 'V', ' V ' | replace: 'Q', ' Q ' | split: ' ' %}
+{% if hull contains 'Z' and path[0] == 'M' %}
+  {% assign area = 0 %}{% assign args = 0 %}{% assign pending = false %}
+  {% for token in path %}
+    {% case token %}
+    {% when 'M', 'L', 'H', 'V', 'Q' %}
+      {% if pending or args != 0 %}{% break %}{% endif %}
+      {% if token == 'M' and forloop.first == false %}{% break %}{% endif %}
+      {% assign command = token %}{% assign pending = true %}{% continue %}
+    {% endcase %}
+    {% assign number = token | plus: 0 %}{% assign canonical = number | append: '' %}
+    {% if canonical != token or number < 0 %}{% break %}{% endif %}
+    {% assign args = args | plus: 1 %}
+    {% case command %}
+    {% when 'H' %}{% assign next_x = number %}{% assign next_y = y %}
+    {% when 'V' %}{% assign next_x = x %}{% assign next_y = number %}
+    {% else %}
+      {% if args == 1 %}{% assign next_x = number %}{% continue %}{% endif %}
+      {% assign next_y = number %}
+      {% if command == 'Q' %}
+        {% if args == 2 %}{% assign cx = next_x %}{% assign cy = number %}{% continue %}{% endif %}
+        {% if args == 3 %}{% assign next_x = number %}{% continue %}{% endif %}
+        {% if cx > 200 or cy > 100 %}{% break %}{% endif %}
+      {% endif %}
+    {% endcase %}
+    {% if next_x > 200 or next_y > 100 %}{% break %}{% endif %}
+    {% assign args = 0 %}{% assign pending = false %}
+    {% if command == 'M' %}
+      {% assign start_x = next_x %}{% assign start_y = next_y %}{% assign command = 'L' %}
+    {% else %}
+      {% assign lhs = x | times: next_y %}{% assign rhs = y | times: next_x %}
+      {% assign cross = lhs | minus: rhs %}
+      {% if command == 'Q' %}
+        {% assign a = x | times: cy %}{% assign b = y | times: cx %}
+        {% assign c = cx | times: next_y %}{% assign d = cy | times: next_x %}
+        {% assign edge = a | minus: b | plus: c | minus: d | times: 2 | plus: cross %}
+      {% else %}{% assign edge = cross | times: 3 %}{% endif %}
+      {% assign area = area | plus: edge %}
+    {% endif %}
+    {% assign x = next_x %}{% assign y = next_y %}
+    {% if forloop.last %}
+      {% assign lhs = x | times: start_y %}{% assign rhs = y | times: start_x %}
+      {{- lhs | minus: rhs | times: 3 | plus: area | abs -}}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% endtemplate %}
+
 {% assign screen = trmnl.plugin_settings.custom_fields_values.terminal_screen | default: 'rotation' %}
 {% if screen == 'rotation' %}{% assign screen = IDX_0.rotation | default: rotation | default: 'surface_survey' %}{% endif %}
 {% assign screen = IDX_0.active_screen | default: active_screen | default: IDX_0.preview_screen | default: preview_screen | default: screen %}
@@ -67,7 +118,11 @@
   {% assign primary = brief.missionCode | strip %}
   {% assign ship = nil %}
   {% assign hull = brief.ship.hull | strip %}{% assign model = brief.ship.model | strip %}
-  {% if hull != empty and model != empty %}{% assign ship = brief.ship %}{% endif %}
+  {% if model != empty %}
+    {% capture computed_area %}{% render "terminal_hull_area" with hull: hull %}{% endcapture %}
+    {% assign area = computed_area | strip | plus: 0 %}
+    {% if area > 0 %}{% assign ship = brief.ship %}{% endif %}
+  {% endif %}
 {% when 'docking_clearance' %}
   {% assign payload = dock %}
   {% assign fields = 'berth,destination,clearance,vessel,side,bearing,berth_angle' %}
@@ -1323,7 +1378,7 @@
       <figure class="terminal-fraction-ship">
         <svg viewBox="0 0 200 100" role="img" aria-label="{{ ship.name | default: ship.model | escape }} spacecraft">
           <g class="terminal-ship-guides"><path d="M3 9V3H9 M191 3H197V9 M197 91V97H191 M9 97H3V91 M3 50H197 M100 3V97" stroke-dasharray="2 4"/></g>
-          <path fill="white" d="{{ ship.hull | escape }}"/>
+          <path fill="white" d="{{ ship.hull | replace: ',', ' ' | escape }}"/>
           <path fill="none" stroke="black" stroke-width="2" d="{{ ship.etch | escape }}"/>
         </svg>
         <figcaption>{% if ship_name != empty %}{{ ship_name | escape }} / {% endif %}{{ ship.model | escape }}</figcaption>
