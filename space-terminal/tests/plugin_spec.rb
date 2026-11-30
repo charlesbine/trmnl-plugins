@@ -128,6 +128,24 @@ RSpec.describe 'Space Terminal' do
     end
   end
 
+  %w[full half_horizontal].each do |view|
+    it "draws a comma-separated survey segment in #{view}" do
+      data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data
+      data.fetch('surface_survey').merge!('contours' => ['M100 100 L,200 200'], 'shading' => [])
+      screen = trmnl.render(view: view, transform: false, data: data)
+      length = screen.evaluate(<<~JS)
+        (() => {
+          const image = document.querySelector('img.survey-wide');
+          const map = image
+            ? new DOMParser().parseFromString(atob(image.src.split(',')[1]), 'image/svg+xml')
+            : document.querySelector('.st-survey-map');
+          return map.querySelector('path[d^="M100"]').getTotalLength();
+        })()
+      JS
+      expect(length).to be_within(0.01).of(Math.hypot(100, 100))
+    end
+  end
+
   [false, true].each do |wrapped|
     it "keeps an off-center survey site visible in the OG horizontal half (wrapped=#{wrapped})" do
       data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data.except('trmnl')

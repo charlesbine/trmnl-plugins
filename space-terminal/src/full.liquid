@@ -66,7 +66,7 @@
         <g class="st-survey-contours">
           {% for contour in survey.contours %}
             {% assign contour_index = forloop.index | modulo: 5 %}
-            <path{% if contour_index == 0 %} class="st-survey-index"{% endif %} d="{{ contour | escape }}"/>
+            <path{% if contour_index == 0 %} class="st-survey-index"{% endif %} d="{{ contour | replace: ',', ' ' | escape }}"/>
           {% endfor %}
         </g>
         <path class="st-survey-map-ticks" d="M70 0v5m70-5v5m70-5v5m70-5v9m70-9v5m70-5v5m70-5v5 M70 350v-5m70 5v-5m70 5v-5m70 5v-9m70 9v-5m70 5v-5m70 5v-5 M0 70h5m-5 70h5m-5 70h5m-5 70h5 M560 70h-5m5 70h-5m5 70h-5m5 70h-5"/>

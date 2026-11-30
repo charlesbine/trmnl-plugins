@@ -1170,7 +1170,7 @@
   <g fill="none" stroke="black" stroke-width="1.25" stroke-linejoin="round">
     {% for contour in survey.contours %}
       {% assign index_contour = forloop.index | modulo: 5 %}
-      <path{% if index_contour == 0 %} stroke-width="2"{% endif %} d="{{ contour | escape }}"/>
+      <path{% if index_contour == 0 %} stroke-width="2"{% endif %} d="{{ contour | replace: ',', ' ' | escape }}"/>
     {% endfor %}
   </g>
   <circle cx="{{ survey.site_x | plus: 0 }}" cy="{{ survey.site_y | plus: 0 }}" r="10" fill="black" stroke="white" stroke-width="4"/>
