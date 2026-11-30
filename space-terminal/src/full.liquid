@@ -151,7 +151,9 @@
     <div class="terminal-status-state{% if status.systemStatus != 'NOMINAL' %} terminal-status-state--alert{% endif %}">[{{ status.systemStatus | escape }}]</div>
   </header>
   <div class="terminal-status-grid">
-    {% for system in systems %}
+    {% for key in meter_keys %}
+      {% assign index = key | split: ':' | last | plus: 0 %}
+      {% assign system = status.systems[index] %}
       <div class="terminal-module">
         <div class="terminal-module-name">{{ system.name | escape }}</div>
         <div class="terminal-module-data">
@@ -323,6 +325,6 @@
 {% endcase %}
 {% unless screen == 'unavailable' %}
 <div class="terminal-portrait">
-  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, rows: rows, status: status, systems: systems, brief: brief, dock: dock, signal: signal, split_at: split_at, split_x: split_x, survey: survey, survey_depth: survey_depth %}
+  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, rows: rows, status: status, meter_keys: meter_keys, brief: brief, dock: dock, signal: signal, split_at: split_at, split_x: split_x, survey: survey, survey_depth: survey_depth %}
 </div>
 {% endunless %}

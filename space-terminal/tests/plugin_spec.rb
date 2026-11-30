@@ -41,6 +41,15 @@ RSpec.describe 'Space Terminal' do
               const maps = [...document.querySelectorAll('.terminal-fraction-survey-map img')];
               const visible = maps.filter(map => map.getBoundingClientRect().width > 0);
               if (visible.length !== 1 || !visible[0].complete || visible[0].naturalWidth === 0) return false;
+              const {width, height} = visible[0].getBoundingClientRect();
+              const tall = visible[0].classList.contains('survey-tall');
+              const scale = Math.max(width / (tall ? 350 : 560), height / (tall ? 560 : 350));
+              // Furthest generated sites, including each marker's 12-unit outline.
+              for (const x of [222, 434]) for (const y of [132, 208]) {
+                const dx = (tall ? 175 - y : x - 280) * scale;
+                const dy = (tall ? x - 280 : y - 175) * scale;
+                if (Math.abs(dx) + 12 * scale > width / 2 || Math.abs(dy) + 12 * scale > height / 2) return false;
+              }
               const svg = atob(visible[0].src.split(',')[1]);
               return svg.includes('fill="url(#survey-deep-stipple)"') ||
                 svg.includes('fill="#aaa"') || svg.includes('fill="#bbb"');
@@ -71,6 +80,7 @@ RSpec.describe 'Space Terminal' do
   [
     ['boarding_pass', { 'flight' => 'KS1701' }],
     ['docking_clearance', { 'berth_angle' => 'unknown' }],
+    ['system_status', { 'systems' => [{ 'name' => 'OXYGEN', 'value' => 'unknown' }] }],
     ['surface_survey', { 'contours' => ['unavailable'], 'shading' => [] }],
     ['surface_survey', { 'contours' => ['M0 20', 'M10 30Z'] }],
     ['departure_board', { 'destinations' => [{}, { 'time' => '12:00', 'code' => ' ' }] }],
@@ -85,6 +95,14 @@ RSpec.describe 'Space Terminal' do
       screen = trmnl.render(view: 'quadrant', transform: false, data: data)
       expect(screen).to have_text('Terminal data unavailable').and(have_no_problems)
     end
+  end
+
+  it 'orders numeric and quoted meter percentages together, including zero and 100' do
+    data = trmnl.transform(custom_fields: { 'terminal_screen' => 'system_status' }).data
+    data['system_status']['systems'] = [80, '75', 100, '0'].map { |value| { 'name' => 'SENSOR', 'value' => value } }
+    screen = trmnl.render(view: 'half_vertical', transform: false, data: data)
+    expect(screen.evaluate("[...document.querySelectorAll('.terminal-fraction-meter strong')].map(el => el.textContent)"))
+      .to eq(%w[0% 75% 80% 100%])
   end
 
   %w[full quadrant].each do |view|

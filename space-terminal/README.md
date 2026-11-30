@@ -26,7 +26,7 @@ read the terrain.
 The seven presets support full screen, horizontal half, vertical half, and
 quadrant. Wide slots set readouts beside diagrams. Tall slots stack them.
 The narrowest signal layouts split the waveform into two successive views, and
-tall survey layouts rotate the contour map to keep the sites in view. The map
+tall survey panels rotate the contour map to keep both sites in view. The map
 fills its panel in every slot. When a signal is acquired near the midpoint, the split moves
 so its peak, trough and marker stay together. If the selected preset has no data,
 all four layouts show “Terminal data unavailable.” A departure needs a code
@@ -36,6 +36,9 @@ pairs to appear on the scope. [See a center burst on the OG](docs/screenshots/si
 A Boarding Pass needs its passenger, route, gate, seat and times. Surface
 Survey needs drawable contours and room on the map for its site labels.
 The same checks apply to flat merge data and older `IDX_0`-wrapped payloads.
+Map orientation follows the space left after the readings and footer. The
+browser tests check the outermost generated site positions and their outlines
+against the visible map area.
 
 All seven presets fill the TRMNL X's 1872 × 1404 landscape screen. Mission
 Brief gives the ship, readouts, and vessel gauges more room. Surface Survey

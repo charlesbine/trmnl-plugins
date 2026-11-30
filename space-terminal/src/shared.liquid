@@ -32,8 +32,17 @@
 {% when 'system_status' %}
   {% assign payload = status %}
   {% assign fields = 'systemStatus,temperature,temperature_trace' %}
-  {% assign systems = status.systems | where: 'name' | where: 'value' %}
-  {% assign primary = systems %}
+  {% capture keys %}{% for system in status.systems %}
+    {%- assign name = system.name | strip -%}
+    {%- assign value = system.value | round -%}
+    {%- assign text = system.value | append: '' -%}
+    {%- assign number = value | append: '' -%}
+    {%- if name != empty and number == text and value >= 0 and value <= 100 -%}
+      {{- value | plus: 100 -}}:{{- forloop.index0 -}},
+    {%- endif -%}
+  {% endfor %}{% endcapture %}
+  {% assign meter_keys = keys | strip | split: ',' %}
+  {% assign primary = meter_keys %}
 {% when 'mission_brief' %}
   {% assign payload = brief.details %}
   {% assign fields = 'objective,duration,crew,cargo,fuel,risk' %}
@@ -576,9 +585,13 @@
   .terminal-fraction-signal .terminal-fraction-reading strong { font-size: clamp(12px, min(3.3cqw, 8cqh), 35px); }
   .terminal-fraction-distress { background: #fff; color: #000; padding: 2px 5px; }
   .terminal-fraction-survey .terminal-fraction-body { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr) minmax(72px, 24%); }
-  .terminal-fraction-survey-map { min-height: 0; min-width: 0; overflow: hidden; }
+  .terminal-fraction-survey-map { min-height: 0; min-width: 0; overflow: hidden; container: survey-map / size; }
   .terminal-fraction-survey-map img { display: block; width: 100%; height: 100%; }
   .terminal-fraction-survey-map .survey-tall { display: none; }
+  @container survey-map (aspect-ratio < 1) {
+    .terminal-fraction-survey-map .survey-wide { display: none; }
+    .terminal-fraction-survey-map .survey-tall { display: block; }
+  }
   .terminal-fraction-survey .terminal-fraction-reading {
     display: grid; align-content: start; gap: var(--space); padding: var(--space); border-left: 1px solid;
   }
@@ -623,8 +636,6 @@
     .terminal-fraction-signal .terminal-fraction-body { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); align-items: center; }
     .terminal-fraction-signal .terminal-fraction-reading { grid-template-columns: 1fr 1fr; border-top: 1px solid; padding-top: var(--space); }
     .terminal-fraction-survey .terminal-fraction-body { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
-    .terminal-fraction-survey-map .survey-wide { display: none; }
-    .terminal-fraction-survey-map .survey-tall { display: block; }
     .terminal-fraction-survey .terminal-fraction-reading { display: flex; justify-content: space-between; align-items: baseline; border: 0; border-top: 1px solid; }
   }
   @container terminal-fraction (max-aspect-ratio: 7/10) {
@@ -1207,8 +1218,10 @@
   <header class="terminal-fraction-header"><h1 class="title">SYSTEM STATUS</h1><span>[{{ status.systemStatus | escape }}]</span></header>
   <div class="terminal-fraction-body">
     <div class="terminal-fraction-meters">
-      {% assign lowest = systems | sort: 'value' %}
-      {% for system in lowest limit: 6 %}
+      {% assign lowest = meter_keys | sort %}
+      {% for key in lowest limit: 6 %}
+        {% assign index = key | split: ':' | last | plus: 0 %}
+        {% assign system = status.systems[index] %}
         <div class="terminal-fraction-meter{% if forloop.index > 3 %} terminal-fraction-extended{% endif %}{% if system.status != 'ONLINE' %} terminal-fraction-meter-alert{% endif %}">
           <p><span>{{ system.name | escape }}</span><strong>{{ system.value | escape }}%</strong></p>
           {% render "terminal_system_meter" with system: system %}
