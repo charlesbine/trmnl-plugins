@@ -405,7 +405,12 @@ var spaceTerminal = (() => {
     { name: "MARS", port: "MARS COLONY", relief: 480 },
     { name: "TITAN", port: "TITAN RESEARCH", relief: 160 }
   ];
-  var berthSlots = [1, 2, 4, 5, 7, 8, 10, 11];
+  var surfaceSlots = [5, 7];
+  var orbitalStops = [
+    { facility: "HIGHPORT", slots: [1, 2, 4, 5, 7, 8, 10, 11] },
+    { facility: "COLONY ARK", slots: [1, 11] },
+    { facility: "SHUTTLE CARRIER", slots: [3, 9] }
+  ];
   var receivers = [
     { kind: "BURST", frequency: "1420.406", sources: ["UNKNOWN", "DEEP FIELD", "NIGHT RELAY"] },
     { kind: "PULSE TRAIN", frequency: "1665.402", sources: ["RELAY 04", "PULSAR PSR-19", "KEPLER ARRAY"] },
@@ -454,7 +459,9 @@ var spaceTerminal = (() => {
   }
   function expansionScreens(bytes, ship, worldIndex) {
     const world = worlds[worldIndex];
-    const slot = berthSlots[bytes[3] % berthSlots.length];
+    const stop = orbitalStops[bytes[30] % 6];
+    const slots = stop?.slots ?? surfaceSlots;
+    const slot = slots[bytes[3] % slots.length];
     const marker = 208 + bytes[7] % 89;
     const receiver = receivers[bytes[6] % receivers.length];
     const repeat = 18 + bytes[8] % 77;
@@ -465,7 +472,8 @@ var spaceTerminal = (() => {
     return {
       docking_clearance: {
         berth: `${"ABCD"[bytes[4] % 4]}-${pad(slot + 1)}`,
-        destination: world.port,
+        destination: stop ? `${world.name} ${stop.facility}` : world.port,
+        ...stop && { facility: stop.facility },
         clearance: bytes[5] % 7 === 0 ? "HOLD FOR TRAFFIC" : "CLEARED FOR APPROACH",
         vessel: ship.model,
         side: slot < 6 ? "STARBOARD SIDE" : "PORT SIDE",

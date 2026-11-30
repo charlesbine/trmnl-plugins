@@ -123,6 +123,33 @@ test('daily telemetry, receiver modes, and terrain vary within the polling budge
   assert.deepEqual([...features.values()].map(values => values.size), [3, 3, 3, 3]);
 });
 
+test('daily rotation visits all seven docking targets with bearings that reach their ports', () => {
+  const rotationTargets = new Set();
+  const bearingsByTarget = new Map();
+  for (let day = 1; day <= 365; day++) {
+    const date = new Date(Date.UTC(2026, 0, day));
+    const payload = terminalPayload(date);
+    const dock = payload.docking_clearance;
+    const target = dock.facility ?? dock.destination;
+    if (!bearingsByTarget.has(target)) bearingsByTarget.set(target, new Set());
+    bearingsByTarget.get(target).add(dock.berth_angle);
+    if (payload.rotation === 'docking_clearance') rotationTargets.add(target);
+    assert.ok(dock.destination.startsWith(payload.surface_survey.world + ' '));
+    assert.equal(dock.vessel, payload.mission_brief.ship.model);
+    assert.equal(Number(dock.berth.slice(2)), dock.berth_angle / 30 + 1);
+    assert.equal(dock.bearing, String(dock.berth_angle).padStart(3, '0') + '°');
+    assert.equal(dock.side, dock.berth_angle < 180 ? 'STARBOARD SIDE' : 'PORT SIDE');
+  }
+  const expected = {
+    'LUNA CITY': [150, 210], 'MARS COLONY': [150, 210], 'EUROPA LANDING': [150, 210], 'TITAN RESEARCH': [150, 210],
+    'COLONY ARK': [30, 330], 'SHUTTLE CARRIER': [90, 270], HIGHPORT: [30, 60, 120, 150, 210, 240, 300, 330],
+  };
+  assert.deepEqual(rotationTargets, new Set(Object.keys(expected)));
+  for (const [target, bearings] of Object.entries(expected)) {
+    assert.deepEqual(bearingsByTarget.get(target), new Set(bearings), target);
+  }
+});
+
 test('survey worlds produce distinct deterministic maps within the polling budget', () => {
   const samples = [
     ['2026-11-12', 'EUROPA'], ['2026-11-15', 'LUNA'],

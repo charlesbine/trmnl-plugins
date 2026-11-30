@@ -34,6 +34,9 @@ RSpec.describe 'Space Terminal' do
           when 'system_status'
             expect(screen).to have_text('RES:1872x1404')
           end
+          if scenario.dig('custom_fields', 'terminal_screen') == 'docking_clearance'
+            expect(screen.evaluate("document.querySelector('.st-dock-camera img').naturalWidth")).to be >= 500
+          end
         end
         if preset == 'surface_survey' && (view != 'full' || orientation == 'portrait')
           expect(screen.evaluate(<<~JS)).to eq(true)
@@ -58,6 +61,38 @@ RSpec.describe 'Space Terminal' do
         end
       end
     end
+  end
+
+  scenarios.select { |_, scenario| scenario.dig('custom_fields', 'terminal_screen') == 'docking_clearance' }.each do |name, scenario|
+    it "keeps the #{name} approach visible in an OG portrait quadrant" do
+      screen = trmnl.render(view: 'quadrant', device: 'og_png', orientation: 'portrait',
+                            now: scenario.fetch('now'), custom_fields: scenario.fetch('custom_fields'))
+      expect(screen).to have_text(scenario.fetch('expect_text')).and(have_no_problems).and(have_no_overflow)
+      expect(screen.evaluate(<<~JS)).to eq(true)
+        (() => {
+          const map = document.querySelector('.st-dock-camera');
+          const photo = map.querySelector('img');
+          const box = map.getBoundingClientRect();
+          const marker = map.querySelector('.st-dock-approach').getBoundingClientRect();
+          return photo.complete && photo.naturalWidth >= 200 && photo.naturalHeight > 0 &&
+            marker.width > 0 && marker.height > 0 && marker.left >= box.left && marker.right <= box.right &&
+            marker.top >= box.top && marker.bottom <= box.bottom;
+        })()
+      JS
+    end
+  end
+
+  it 'matches an older wrapped Luna City assignment to its surface pad and keeps unrecognized stations usable' do
+    data = trmnl.transform(now: '2026-11-04T00:00:00Z', custom_fields: { 'terminal_screen' => 'docking_clearance' }).data.except('trmnl')
+    dock = data.fetch('docking_clearance')
+    dock.merge!('berth' => 'B-11', 'bearing' => '300°', 'berth_angle' => 300, 'side' => 'PORT SIDE')
+    screen = trmnl.render(view: 'full', transform: false, data: { 'IDX_0' => data })
+    expect(screen.evaluate("document.querySelector('.st-dock-approach').getAttribute('transform')")).to eq('translate(55,223)')
+    expect(screen.evaluate("document.querySelector('.st-dock-approach path[transform]').getAttribute('transform')")).to eq('rotate(300)')
+    dock['destination'] = 'OUTER RELAY'
+    screen = trmnl.render(view: 'full', transform: false, data: data)
+    expect(screen).to have_text('OUTER RELAY').and(have_no_problems)
+    expect(screen.evaluate("document.querySelector('.st-dock-map circle[r=\"86\"]') !== null")).to eq(true)
   end
 
   slots.each do |view|

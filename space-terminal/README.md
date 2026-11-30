@@ -16,10 +16,21 @@ read the terrain.
 | --- | --- |
 | ![Mission brief with the Nursery spacecraft, orbital transfer diagram, and vessel gauges](docs/screenshots/mission-brief.png) | ![Signal Intercept showing an SOS distress beacon at 121.500 MHz](docs/screenshots/signal-intercept.png) |
 | **Mission Brief.** Twelve ship silhouettes cycle through seeded missions with changing fuel, oxygen, power, and hull readings. | **Signal Intercept.** Six procedural waveforms include chirps, pulse trains, quiet scans, and an SOS distress beacon. |
-| ![Docking clearance with a traffic hold and a station approach diagram](docs/screenshots/docking-clearance.png) | ![Boarding Pass with the route from Enceladus to Alpha Centauri, gate, seat, and a barcode](docs/screenshots/boarding-pass.png) |
-| **Docking Clearance.** Get a berth and approach bearing for the day's ship. The station diagram highlights the assigned sector. | **Boarding Pass.** The day's passenger, route, gate, seat, and decorative barcode come from the date seed. Boarding starts 30 minutes before departure. |
+| ![Docking Clearance with the assigned landing pad marked on the approach to Luna City](docs/screenshots/docking-clearance.png) | ![Boarding Pass with the route from Enceladus to Alpha Centauri, gate, seat, and a barcode](docs/screenshots/boarding-pass.png) |
+| **Docking Clearance.** Approach one of seven destinations. A bracket on the camera image marks the assigned pad, collar, or hangar. | **Boarding Pass.** The day's passenger, route, gate, seat, and decorative barcode come from the date seed. Boarding starts 30 minutes before departure. |
 | ![Transfer board with times, gates, and connection statuses](docs/screenshots/departure-board.png) | ![Critical system status with six meters and two telemetry charts](docs/screenshots/system-status.png) |
 | **Departure Board.** Switches among departures, arrivals, and transfers, each with its own status vocabulary. | **System Status.** Six subsystem meters, three operating states, and six temperature trends. |
+
+### Docking destinations
+
+Luna City occupies a crater rim. Mars Colony follows terraces cut into a
+mesa. Europa Landing spans an ice fissure, and Titan Research serves a
+deep-space listening dish. In orbit, the highport assigns one of eight ring
+collars. Transfer shuttles can also dock with a rotating colony ark or enter
+the open hangars of a shuttle carrier. The day's berth, side and approach
+bearing determine the marker on each camera view.
+
+![Four surface approaches and three orbital approaches, cropped from TRMNL X renders with the assigned berths marked](docs/screenshots/docking-destinations.jpg)
 
 ## Full screen and mashups
 
@@ -55,7 +66,7 @@ When a mission has no filled ship silhouette, the objective uses that space.
 
 | TRMNL X full screen, portrait | TRMNL X quadrant, landscape |
 | --- | --- |
-| ![Surface Survey filling a TRMNL X portrait screen](docs/screenshots/surface-survey-x-portrait.png) | ![Docking Clearance quadrant with berth A-02 and a station diagram](docs/screenshots/docking-clearance-x-quadrant.png) |
+| ![Surface Survey filling a TRMNL X portrait screen](docs/screenshots/surface-survey-x-portrait.png) | ![Docking Clearance on the TRMNL X showing a shuttle carrier and its assigned hangar](docs/screenshots/docking-clearance-x-quadrant.png) |
 | **Horizontal half, landscape** | **Vertical half, landscape** |
 | ![Boarding Pass across a wide TRMNL X half slot](docs/screenshots/boarding-pass-x-half-horizontal.png) | ![Mission Brief in a tall TRMNL X half slot](docs/screenshots/mission-brief-x-half-vertical.png) |
 
@@ -125,6 +136,13 @@ npx --yes esbuild@0.28.2 serverless.mjs --bundle --platform=node --target=node20
 ```
 
 Build output goes to `space-terminal/_build/`.
+
+The docking photographs live in [artwork/docking](artwork/docking). After
+editing one, run `python3 build_docking_art.py` from the plugin directory
+with ImageMagick and `avifenc` installed. The script embeds larger grayscale
+images in the full-screen template and smaller ones in shared markup. It
+checks the [100 KB import limit per file](https://help.trmnl.com/en/articles/10542599-importing-and-exporting-private-plugins).
+The camera images load directly from the imported markup.
 For a different resolution, pass dimensions to the renderer:
 
 ```sh
