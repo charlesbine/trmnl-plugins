@@ -84,6 +84,7 @@ RSpec.describe 'Space Terminal' do
     ['surface_survey', { 'contours' => ['unavailable'], 'shading' => [] }],
     ['surface_survey', { 'contours' => ['M0 20', 'M10 30Z'] }],
     ['surface_survey', { 'contours' => ['M10 20L30 L40'] }],
+    ['surface_survey', { 'contours' => ['M600 100L700 120', 'M0 350q0 10 0 20'], 'shading' => [] }],
     ['departure_board', { 'destinations' => [{}, { 'time' => '12:00', 'code' => ' ' }] }],
     ['signal_intercept', { 'trace' => '  ' }],
     ['signal_intercept', { 'trace' => '0,120' }],
@@ -131,7 +132,7 @@ RSpec.describe 'Space Terminal' do
     it "keeps an off-center survey site visible in the OG horizontal half (wrapped=#{wrapped})" do
       data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data.except('trmnl')
       data.fetch('surface_survey').merge!('site_x' => 222, 'site_y' => 75, 'site_b' => nil,
-                                          'contours' => ['M0 0L10 10'], 'shading' => [])
+                                          'contours' => ['M600 100L700 120', 'M0 0L10 10'], 'shading' => [])
       screen = trmnl.render(view: 'half_horizontal', device: 'og_png', transform: false,
                             data: wrapped ? { 'IDX_0' => data } : data)
       box = screen.box('.survey-wide')

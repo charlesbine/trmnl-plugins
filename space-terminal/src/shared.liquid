@@ -92,7 +92,7 @@
 {% when 'surface_survey' %}
   {% assign payload = survey %}
   {% assign fields = 'world,sector,feature,relief,interval,status' %}
-  {% comment %}The SVG renderer needs a complete move and a drawable first segment.{% endcomment %}
+  {% comment %}Terrain coordinates are sampled on the 560 by 350 map. The first q uses offsets from M.{% endcomment %}
   {% for contour in survey.contours %}
     {% assign tokens = contour | replace: 'M', ' M ' | replace: 'L', ' L ' | replace: 'q', ' q ' | replace: 't', ' t ' | replace: 'Z', ' Z ' | replace: ',', ' ' | replace: '-', ' -' | split: ' ' %}
     {% unless tokens[0] == 'M' %}{% continue %}{% endunless %}
@@ -115,7 +115,18 @@
       {% assign number = token | plus: 0 | append: '' %}
       {% if number != token %}{% assign primary = nil %}{% break %}{% endif %}
     {% endfor %}
-    {% if primary %}{% break %}{% endif %}
+    {% unless primary %}{% continue %}{% endunless %}
+    {% assign x = origin_xy[0] | plus: 0 %}{% assign y = origin_xy[1] | plus: 0 %}
+    {% assign end_x = segment[0] | plus: 0 %}{% assign end_y = segment[1] | plus: 0 %}
+    {% if needed == 4 %}
+      {% assign control_x = x | plus: segment[0] %}{% assign control_y = y | plus: segment[1] %}
+      {% assign end_x = x | plus: segment[2] %}{% assign end_y = y | plus: segment[3] %}
+      {% if control_x < 0 or control_x > 560 or control_y < 0 or control_y > 350 %}{% assign primary = nil %}{% continue %}{% endif %}
+    {% endif %}
+    {% if x < 0 or x > 560 or y < 0 or y > 350 or end_x < 0 or end_x > 560 or end_y < 0 or end_y > 350 %}
+      {% assign primary = nil %}{% continue %}
+    {% endif %}
+    {% break %}
   {% endfor %}
   {% for site in (1..2) %}
     {% if site == 1 %}

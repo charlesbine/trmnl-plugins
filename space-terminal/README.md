@@ -35,7 +35,8 @@ and a time to appear on the board. A waveform needs at least two coordinate
 pairs to appear on the scope. [See a center burst on the OG](docs/screenshots/signal-at-split-og.png).
 
 A Boarding Pass needs its passenger, route, gate, seat and times. Surface
-Survey needs drawable contours and room on the map for its site labels.
+Survey needs at least one contour with a drawable first segment on its
+560 × 350 terrain grid and room on the map for its site labels.
 The same checks apply to flat merge data and older `IDX_0`-wrapped payloads.
 Map orientation follows the space left after the readings and footer. The
 browser tests check the outermost generated site positions and their outlines
