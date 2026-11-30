@@ -1,3 +1,21 @@
+{% template terminal_valid_trace %}
+{% assign samples = trace | split: ' ' %}
+{% assign valid = false %}
+{% if samples.size >= 2 %}
+  {% assign valid = true %}{% assign last_x = -1 %}
+  {% for sample in samples %}
+    {% assign xy = sample | split: ',' %}
+    {% assign x = xy[0] | plus: 0 %}{% assign y = xy[1] | plus: 0 %}
+    {% capture point %}{{ x }},{{ y }}{% endcapture %}
+    {% if xy.size != 2 or sample != point or x <= last_x or x > max_x or y < 0 or y > max_y %}
+      {% assign valid = false %}{% break %}
+    {% endif %}
+    {% assign last_x = x %}
+  {% endfor %}
+{% endif %}
+{% if valid %}{{ trace | strip }}{% endif %}
+{% endtemplate %}
+
 {% assign screen = trmnl.plugin_settings.custom_fields_values.terminal_screen | default: 'rotation' %}
 {% if screen == 'rotation' %}{% assign screen = IDX_0.rotation | default: rotation | default: 'surface_survey' %}{% endif %}
 {% assign screen = IDX_0.active_screen | default: active_screen | default: IDX_0.preview_screen | default: preview_screen | default: screen %}
@@ -31,7 +49,7 @@
   {% assign primary = rows %}
 {% when 'system_status' %}
   {% assign payload = status %}
-  {% assign fields = 'systemStatus,temperature,temperature_trace' %}
+  {% assign fields = 'systemStatus,temperature' %}
   {% capture keys %}{% for system in status.systems %}
     {%- assign name = system.name | strip -%}
     {%- assign value = system.value | round -%}
@@ -64,22 +82,13 @@
     {% if marker >= 168 and marker <= 248 %}{% assign split_x = 336 %}
     {% elsif marker > 248 and marker <= 328 %}{% assign split_x = 160 %}{% endif %}
   {% endunless %}
-  {% assign samples = signal.trace | split: ' ' %}
-  {% if samples.size >= 2 %}
-    {% assign primary = samples %}
-    {% assign last_x = -1 %}
-    {% for sample in samples %}
-      {% assign xy = sample | split: ',' %}
-      {% assign x = xy[0] | plus: 0 %}
-      {% assign y = xy[1] | plus: 0 %}
-      {% capture point %}{{ x }},{{ y }}{% endcapture %}
-      {% if xy.size != 2 or sample != point or x <= last_x or x > 500 or y < 0 or y > 240 %}
-        {% assign primary = nil %}{% break %}
-      {% endif %}
-      {% if x == split_x and forloop.first == false and forloop.last == false %}{% assign split_at = forloop.index0 %}{% endif %}
-      {% assign last_x = x %}
-    {% endfor %}
-  {% endif %}
+  {% capture points %}{% render "terminal_valid_trace" with trace: signal.trace, max_x: 500, max_y: 240 %}{% endcapture %}
+  {% assign primary = points | strip %}
+  {% assign samples = primary | split: ' ' %}
+  {% for sample in samples %}
+    {% assign x = sample | split: ',' | first | plus: 0 %}
+    {% if x == split_x and forloop.first == false and forloop.last == false %}{% assign split_at = forloop.index0 %}{% break %}{% endif %}
+  {% endfor %}
 {% when 'surface_survey' %}
   {% assign payload = survey %}
   {% assign fields = 'world,sector,feature,relief,interval,status' %}
@@ -1060,6 +1069,18 @@
 </svg>
 {% endtemplate %}
 
+{% template terminal_temperature_plot %}
+{% capture points %}{% render "terminal_valid_trace" with trace: trace, max_x: 370, max_y: 60 %}{% endcapture %}
+{% assign points = points | strip %}
+{% if points != empty %}
+  <svg viewBox="0 0 370 60" preserveAspectRatio="none" role="img" aria-label="Core temperature trend">
+    <polyline points="{{ points | escape }}" fill="none" stroke="currentColor" stroke-width="2"{% if compact %} vector-effect="non-scaling-stroke"{% endif %}/>
+  </svg>
+{% else %}
+  <span>Trend unavailable</span>
+{% endif %}
+{% endtemplate %}
+
 {% template terminal_system_meter %}
 {% assign fill = system.value | divided_by: 5.0 | round %}
 <div class="terminal-segments" aria-hidden="true">
@@ -1103,14 +1124,27 @@
 {% endtemplate %}
 
 {% template terminal_survey_compact_map %}
-{% capture map_svg %}
-{% if tall %}
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 560" preserveAspectRatio="xMidYMid slice">
-  <g transform="translate(350 0) rotate(90)">
-{% else %}
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 350" preserveAspectRatio="xMidYMid slice">
-  <g>
+{% assign dx = survey.site_x | minus: 280 | abs %}
+{% assign dy = survey.site_y | minus: 175 | abs %}
+{% if survey.site_b %}
+  {% assign dx = survey.site_b.x | minus: 280 | abs | at_least: dx %}
+  {% assign dy = survey.site_b.y | minus: 175 | abs | at_least: dy %}
 {% endif %}
+{% assign span_x = dx | plus: 12 | times: 2 %}{% assign span_y = dy | plus: 12 | times: 2 %}
+{% if tall %}
+  {% assign w = 350 %}{% assign h = 560 %}{% assign span_w = span_y %}{% assign span_h = span_x %}
+{% else %}
+  {% assign w = 560 %}{% assign h = 350 %}{% assign span_w = span_x %}{% assign span_h = span_y %}
+{% endif %}
+{% capture map_svg %}
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <style>
+    .whole { display: none; }
+    @media (max-aspect-ratio: {{ span_w }}/{{ h }}), (min-aspect-ratio: {{ w }}/{{ span_h }}) {
+      .crop { display: none; } .whole { display: inline; }
+    }
+  </style>
+  <defs><g id="terrain"{% if tall %} transform="translate(350 0) rotate(90)"{% endif %}>
   {% render "terminal_survey_relief" with survey: survey, depth: depth %}
   <g fill="none" stroke="black" stroke-width="1.25" stroke-linejoin="round">
     {% for contour in survey.contours %}
@@ -1122,8 +1156,10 @@
   {% if survey.site_b %}
     <path d="M{{ survey.site_b.x | plus: 0 }} {{ survey.site_b.y | minus: 10 }}l10 10-10 10-10-10Z" fill="white" stroke="black" stroke-width="4"/>
   {% endif %}
-  </g>
-  </svg>
+  </g></defs>
+  <svg class="crop" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="xMidYMid slice"><use href="#terrain"/></svg>
+  <svg class="whole" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="xMidYMid meet"><use href="#terrain"/></svg>
+</svg>
 {% endcapture %}
 <img class="{% if tall %}survey-tall{% else %}survey-wide{% endif %}" src="data:image/svg+xml;base64,{{ map_svg | base64_encode }}" alt="Topographic contours and survey sites">
 {% endtemplate %}
@@ -1230,9 +1266,7 @@
     </div>
     <figure class="terminal-fraction-graph">
       <figcaption><span>CORE TEMP</span><span>{{ status.temperature_profile | escape }}</span></figcaption>
-      <svg viewBox="0 0 370 60" preserveAspectRatio="none" role="img" aria-label="Core temperature trend">
-        <polyline points="{{ status.temperature_trace | escape }}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
-      </svg>
+      {% render "terminal_temperature_plot" with trace: status.temperature_trace, compact: true %}
     </figure>
   </div>
   <footer class="terminal-fraction-footer"><span>CORE {{ status.temperature | escape }} K</span><span>{{ status.dose | default: '—' | escape }} mSv</span></footer>

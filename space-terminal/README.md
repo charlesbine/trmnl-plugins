@@ -27,7 +27,8 @@ The seven presets support full screen, horizontal half, vertical half, and
 quadrant. Wide slots set readouts beside diagrams. Tall slots stack them.
 The narrowest signal layouts split the waveform into two successive views, and
 tall survey panels rotate the contour map to keep both sites in view. The map
-fills its panel in every slot. When a signal is acquired near the midpoint, the split moves
+fills its panel when both sites fit. An off-center site switches the panel
+to the full map so its marker stays visible. When a signal is acquired near the midpoint, the split moves
 so its peak, trough and marker stay together. If the selected preset has no data,
 all four layouts show “Terminal data unavailable.” A departure needs a code
 and a time to appear on the board. A waveform needs at least two coordinate

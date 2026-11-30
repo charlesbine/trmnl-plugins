@@ -105,6 +105,32 @@ RSpec.describe 'Space Terminal' do
       .to eq(%w[0% 75% 80% 100%])
   end
 
+  %w[full half_vertical].each do |view|
+    it "keeps status readings in #{view} when only one temperature sample arrives" do
+      data = trmnl.transform(custom_fields: { 'terminal_screen' => 'system_status' }).data
+      status = data.fetch('system_status')
+      status['temperature_trace'] = '0,40'
+      screen = trmnl.render(view: view, transform: false, data: data)
+      expect(screen).to have_text('Trend unavailable').and(have_text(status.fetch('systemStatus')))
+    end
+  end
+
+  [false, true].each do |wrapped|
+    it "keeps an off-center survey site visible in the OG horizontal half (wrapped=#{wrapped})" do
+      data = trmnl.transform(custom_fields: { 'terminal_screen' => 'surface_survey' }).data.except('trmnl')
+      data.fetch('surface_survey').merge!('site_x' => 222, 'site_y' => 75, 'site_b' => nil,
+                                          'contours' => ['M0 0L10 10'], 'shading' => [])
+      screen = trmnl.render(view: 'half_horizontal', device: 'og_png', transform: false,
+                            data: wrapped ? { 'IDX_0' => data } : data)
+      box = screen.box('.survey-wide')
+      scale = [box.width / 560.0, box.height / 350.0].min
+      x = (box.left + box.width / 2 - 58 * scale).round
+      y = (box.top + box.height / 2 - 100 * scale).round
+      pixel = IO.popen(['magick', screen.png_path, '-format', "%[fx:p{#{x},#{y}}.r]", 'info:'], &:read)
+      expect(pixel).to eq('0')
+    end
+  end
+
   %w[full quadrant].each do |view|
     it "keeps usable departures and literal angle brackets in #{view}" do
       row = { 'code' => 'ENC', 'time' => '08:26', 'gate' => 'B08' }
