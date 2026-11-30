@@ -78,7 +78,7 @@
   {% assign fields = 'frequency,source,repeat_interval' %}
   {% assign split_x = 248 %}
   {% assign marker = signal.marker | plus: 0 %}
-  {% unless signal.distress or signal.kind == 'QUIET SCAN' %}
+  {% unless signal.distress == true or signal.kind == 'QUIET SCAN' %}
     {% if marker >= 168 and marker <= 248 %}{% assign split_x = 336 %}
     {% elsif marker > 248 and marker <= 328 %}{% assign split_x = 160 %}{% endif %}
   {% endunless %}
@@ -92,16 +92,26 @@
 {% when 'surface_survey' %}
   {% assign payload = survey %}
   {% assign fields = 'world,sector,feature,relief,interval,status' %}
-  {% comment %}Each generated line starts with a move and either a straight or quadratic segment.{% endcomment %}
+  {% comment %}The SVG renderer needs a complete move and a drawable first segment.{% endcomment %}
   {% for contour in survey.contours %}
-    {% assign move = contour | slice: 0, 1 %}
-    {% unless move == 'M' %}{% continue %}{% endunless %}
-    {% assign start = contour | remove_first: 'M' | replace: 'M', ';' | replace: 'Z', ';' | replace: 't', ';' | split: ';' | first %}
-    {% assign points = start | replace: 'q', ' ' | replace: 'L', ' ' | replace: ',', ' ' | replace: '-', ' -' | split: ' ' %}
-    {% assign needed = 4 %}{% if start contains 'q' %}{% assign needed = 6 %}{% endif %}
-    {% if points.size < needed %}{% continue %}{% endif %}
+    {% assign tokens = contour | replace: 'M', ' M ' | replace: 'L', ' L ' | replace: 'q', ' q ' | replace: 't', ' t ' | replace: 'Z', ' Z ' | replace: ',', ' ' | replace: '-', ' -' | split: ' ' %}
+    {% unless tokens[0] == 'M' %}{% continue %}{% endunless %}
+    {% assign origin_xy = tokens | slice: 1, 2 %}
+    {% case tokens[3] %}
+    {% when 'q' %}{% assign offset = 4 %}{% assign needed = 4 %}
+    {% when 'L' %}{% assign offset = 4 %}{% assign needed = 2 %}
+    {% else %}{% assign offset = 3 %}{% assign needed = 2 %}
+    {% endcase %}
+    {% assign segment = tokens | slice: offset, needed %}
+    {% if segment.size != needed %}{% continue %}{% endif %}
+    {% if needed == 2 and segment == origin_xy %}{% continue %}{% endif %}
+    {% if needed == 4 %}
+      {% assign curve = segment | join: ' ' %}
+      {% if curve == '0 0 0 0' %}{% continue %}{% endif %}
+    {% endif %}
+    {% assign points = origin_xy | concat: segment %}
     {% assign primary = contour %}
-    {% for token in points limit: needed %}
+    {% for token in points %}
       {% assign number = token | plus: 0 | append: '' %}
       {% if number != token %}{% assign primary = nil %}{% break %}{% endif %}
     {% endfor %}
@@ -1187,7 +1197,7 @@
 {% assign pane_end = start | plus: width %}
 <svg class="terminal-fraction-scope{% if width == 500 and split_at %} terminal-fraction-scope-main{% endif %}" viewBox="{{ view_start }} 0 {{ view_width }} 240" preserveAspectRatio="none" role="img" aria-label="{{ description }}">
   <g class="st-signal-grid"><path d="{{ grid }}"/></g>
-  {% unless signal.distress or signal.kind == 'QUIET SCAN' %}
+  {% unless signal.distress == true or signal.kind == 'QUIET SCAN' %}
     {% if signal_marker >= start and signal_marker < pane_end %}
       <g class="st-signal-marker" transform="translate({{ signal_marker }},0)"><path d="M0 15V225"/><path d="M-7 4H7L0 14Z M-7 236H7L0 226Z"/></g>
     {% endif %}
@@ -1306,7 +1316,7 @@
 </div>
 {% when 'signal_intercept' %}
 <div class="layout terminal-fraction terminal-fraction-signal">
-  <header class="terminal-fraction-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
+  <header class="terminal-fraction-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress == true %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
   <div class="terminal-fraction-body">
     {% render "terminal_signal_scope" with signal: signal, split_at: split_at, start: 0, width: 500, description: 'Signal waveform' %}
     {% if split_at %}
@@ -1318,7 +1328,7 @@
     {% endif %}
     <div class="terminal-fraction-reading"><p><strong>{{ signal.frequency | escape }}</strong>MHz</p><p>{{ signal.source | escape }}</p></div>
   </div>
-  <footer class="terminal-fraction-footer"><span>{% if signal.distress %}SOS / ... --- ...{% else %}RECEIVER MONITOR{% endif %}</span><span>REPEAT {{ signal.repeat_interval | escape }}</span></footer>
+  <footer class="terminal-fraction-footer"><span>{% if signal.distress == true %}SOS / ... --- ...{% else %}RECEIVER MONITOR{% endif %}</span><span>REPEAT {{ signal.repeat_interval | escape }}</span></footer>
 </div>
 {% when 'surface_survey' %}
 <div class="layout terminal-fraction terminal-fraction-survey">

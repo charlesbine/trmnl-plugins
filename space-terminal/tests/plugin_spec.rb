@@ -83,6 +83,7 @@ RSpec.describe 'Space Terminal' do
     ['system_status', { 'systems' => [{ 'name' => 'OXYGEN', 'value' => 'unknown' }] }],
     ['surface_survey', { 'contours' => ['unavailable'], 'shading' => [] }],
     ['surface_survey', { 'contours' => ['M0 20', 'M10 30Z'] }],
+    ['surface_survey', { 'contours' => ['M10 20L30 L40'] }],
     ['departure_board', { 'destinations' => [{}, { 'time' => '12:00', 'code' => ' ' }] }],
     ['signal_intercept', { 'trace' => '  ' }],
     ['signal_intercept', { 'trace' => '0,120' }],
@@ -94,6 +95,17 @@ RSpec.describe 'Space Terminal' do
       data[key] = preset == 'boarding_pass' ? payload : data.fetch(key).merge(payload)
       screen = trmnl.render(view: 'quadrant', transform: false, data: data)
       expect(screen).to have_text('Terminal data unavailable').and(have_no_problems)
+    end
+  end
+
+  %w[full half_vertical].each do |view|
+    it "keeps an acquired signal visible in #{view} when a legacy flag is the string false" do
+      data = trmnl.transform(now: '2026-11-17T00:00:00Z', custom_fields: { 'terminal_screen' => 'signal_intercept' }).data
+      data.fetch('signal_intercept')['distress'] = 'false'
+      screen = trmnl.render(view: view, transform: false, data: data)
+      expect(screen).not_to have_text('SOS')
+      expect(screen.evaluate("[...document.querySelectorAll('.st-signal-marker')].some(el => el.getBoundingClientRect().width > 0)"))
+        .to eq(true)
     end
   end
 

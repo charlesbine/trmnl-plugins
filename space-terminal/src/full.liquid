@@ -27,14 +27,14 @@
 {% when 'signal_intercept' %}
 {% assign signal_marker = signal.marker | plus: 0 | at_least: 8 | at_most: 492 %}
 <main class="layout terminal-screen st-signal">
-  <header class="st-signal-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
+  <header class="st-signal-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress == true %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
   <div class="st-signal-body">
     <svg class="st-signal-plot" viewBox="0 0 500 240" preserveAspectRatio="none" role="img" aria-label="Signal waveform with acquisition marker">
       <g class="st-signal-grid">
         <path d="M83 4V236 M167 4V236 M250 4V236 M333 4V236 M417 4V236"/>
         <path d="M4 48H496 M4 96H496 M4 144H496 M4 192H496"/>
       </g>
-      {% unless signal.distress or signal.kind == 'QUIET SCAN' %}<g class="st-signal-marker" transform="translate({{ signal_marker }},0)">
+      {% unless signal.distress == true or signal.kind == 'QUIET SCAN' %}<g class="st-signal-marker" transform="translate({{ signal_marker }},0)">
         <path d="M0 15V225"/>
         <path d="M-7 4H7L0 14Z M-7 236H7L0 226Z"/>
       </g>{% endunless %}
@@ -51,7 +51,7 @@
       </div>
     </div>
   </div>
-  <footer class="st-signal-footer">{% if signal.distress %}SOS / ... --- ... · {% endif %}REPEAT INTERVAL <strong>{{ signal.repeat_interval | escape }}</strong></footer>
+  <footer class="st-signal-footer">{% if signal.distress == true %}SOS / ... --- ... · {% endif %}REPEAT INTERVAL <strong>{{ signal.repeat_interval | escape }}</strong></footer>
 </main>
 {% when 'surface_survey' %}
 <main class="layout terminal-screen st-survey" aria-label="Surface Survey">
