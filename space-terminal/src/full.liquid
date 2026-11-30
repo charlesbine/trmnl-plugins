@@ -211,19 +211,19 @@
       <p><span>FUEL</span>{{ brief.details.fuel | escape }}</p>
       <p><span>RISK</span>{{ brief.details.risk | escape }}</p>
     </div>
-    {% if brief.ship.model %}
+    {% if ship %}
       <figure class="terminal-ship">
-        <svg viewBox="0 0 200 100" role="img" aria-label="{{ brief.ship.name | escape }} spacecraft, plan view">
+        <svg viewBox="0 0 200 100" role="img" aria-label="{{ ship.name | default: ship.model | escape }} spacecraft, plan view">
           <g class="terminal-ship-guides">
             <path d="M3 9V3H9 M191 3H197V9 M197 91V97H191 M9 97H3V91"/>
             <path d="M3 50H197 M100 3V97" stroke-dasharray="2 4"/>
           </g>
-          <path fill="white" d="{{ brief.ship.hull | escape }}"/>
-          <path fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" d="{{ brief.ship.etch | escape }}"/>
+          <path fill="white" d="{{ ship.hull | escape }}"/>
+          <path fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" d="{{ ship.etch | escape }}"/>
         </svg>
         <figcaption>
-          <div><strong>{{ brief.ship.name | escape }}</strong> <span>{{ brief.ship.model | escape }}</span></div>
-          <div>{{ brief.ship.role | escape }}</div>
+          <div><strong>{{ ship.name | escape }}</strong> <span>{{ ship.model | escape }}</span></div>
+          <div>{{ ship.role | escape }}</div>
         </figcaption>
       </figure>
     {% endif %}
@@ -332,6 +332,6 @@
 {% endcase %}
 {% unless screen == 'unavailable' %}
 <div class="terminal-portrait">
-  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, rows: rows, status: status, meter_keys: meter_keys, brief: brief, dock: dock, signal: signal, signal_marker: signal_marker, split_at: split_at, split_x: split_x, survey: survey, survey_depth: survey_depth %}
+  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, rows: rows, status: status, meter_keys: meter_keys, brief: brief, ship: ship, dock: dock, signal: signal, signal_marker: signal_marker, split_at: split_at, split_x: split_x, survey: survey, survey_depth: survey_depth %}
 </div>
 {% endunless %}

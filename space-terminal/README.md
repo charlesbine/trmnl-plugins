@@ -47,6 +47,7 @@ against the visible map area.
 All seven presets fill the TRMNL X's 1872 × 1404 landscape screen. Mission
 Brief gives the ship, readouts, and vessel gauges more room. Surface Survey
 puts the readings below a full-width map.
+When a mission has no ship illustration, the objective uses that space.
 
 ![Operation Nova on TRMNL X, with the Faraday spacecraft above the orbital transfer and vessel status panels](docs/screenshots/mission-brief-x-landscape.png)
 

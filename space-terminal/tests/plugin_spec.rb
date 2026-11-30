@@ -212,6 +212,19 @@ RSpec.describe 'Space Terminal' do
     expect(screen).to have_text('—')
   end
 
+  slots.each do |view|
+    it "uses the mission figure space for the objective in #{view} when the ship is missing" do
+      data = trmnl.transform(custom_fields: { 'terminal_screen' => 'mission_brief' }).data
+      brief = data.fetch('mission_brief')
+      brief.delete('ship')
+      screen = trmnl.render(view: view, transform: false, data: data)
+      expect(screen).to have_text(brief.fetch('details').fetch('objective')).and(have_no_overflow)
+      expect(screen.evaluate("document.querySelector('.terminal-ship, .terminal-fraction-ship')")).to be_nil
+      summary = view == 'full' ? '.terminal-brief-details' : '.terminal-fraction-brief-summary'
+      expect(screen.box(summary).width).to be > screen.box('.view').width * 0.55
+    end
+  end
+
   it 'shows an unsplit waveform when the samples have no point at the split' do
     signal = { 'trace' => '0,120 500,118', 'kind' => 'QUIET SCAN', 'source' => 'DEEP FIELD',
                'frequency' => '1420.406', 'repeat_interval' => '00:59' }
