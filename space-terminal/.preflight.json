@@ -1,7 +1,7 @@
 {
   "default_preview": {
-    "now": "2026-11-18T00:00:00Z",
-    "expect_text": "DUNE BASINS"
+    "now": "2026-11-22T00:00:00Z",
+    "expect_text": "SOLAR MAP"
   },
   "scenarios": {
     "boarding_pass": {
@@ -30,7 +30,7 @@
       "custom_fields": {
         "terminal_screen": "mission_brief"
       },
-      "expect_text": "OPERATION STARDUST"
+      "expect_text": "OP-ICEWATCH"
     },
     "docking_clearance": {
       "now": "2026-11-16T00:00:00Z",
@@ -39,47 +39,26 @@
       },
       "expect_text": "HOLD FOR TRAFFIC"
     },
-    "docking_luna": {
-      "now": "2026-11-04T00:00:00Z",
+    "docking_surface": {
+      "now": "2026-11-15T00:00:00Z",
       "custom_fields": {
         "terminal_screen": "docking_clearance"
       },
-      "expect_text": "LUNA CITY"
-    },
-    "docking_mars": {
-      "now": "2026-11-01T00:00:00Z",
-      "custom_fields": {
-        "terminal_screen": "docking_clearance"
-      },
-      "expect_text": "MARS COLONY"
-    },
-    "docking_europa": {
-      "now": "2026-11-08T00:00:00Z",
-      "custom_fields": {
-        "terminal_screen": "docking_clearance"
-      },
-      "expect_text": "EUROPA LANDING"
-    },
-    "docking_titan": {
-      "now": "2026-11-03T00:00:00Z",
-      "custom_fields": {
-        "terminal_screen": "docking_clearance"
-      },
-      "expect_text": "TITAN RESEARCH"
+      "expect_text": "TYCHO PORT"
     },
     "docking_carrier": {
-      "now": "2026-11-02T00:00:00Z",
+      "now": "2026-11-13T00:00:00Z",
       "custom_fields": {
         "terminal_screen": "docking_clearance"
       },
-      "expect_text": "LUNA SHUTTLE CARRIER"
+      "expect_text": "CARRIER ARGUS"
     },
-    "docking_highport": {
+    "docking_ring": {
       "now": "2026-11-17T00:00:00Z",
       "custom_fields": {
         "terminal_screen": "docking_clearance"
       },
-      "expect_text": "EUROPA HIGHPORT"
+      "expect_text": "KÁRMÁN HIGHPORT"
     },
     "signal_intercept": {
       "now": "2026-11-18T00:00:00Z",
@@ -93,7 +72,7 @@
       "custom_fields": {
         "terminal_screen": "signal_intercept"
       },
-      "expect_text": "DEEP FIELD"
+      "expect_text": "KUIPER RELAY 04"
     },
     "surface_survey": {
       "now": "2026-11-13T00:00:00Z",
@@ -101,6 +80,41 @@
         "terminal_screen": "surface_survey"
       },
       "expect_text": "CROSS DUNES"
+    },
+    "mission_log": {
+      "now": "2026-11-15T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "mission_log"
+      },
+      "expect_text": "SOLAR WIRE"
+    },
+    "mission_log_fleet": {
+      "now": "2026-11-13T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "mission_log"
+      },
+      "expect_text": "FLEET COMMS"
+    },
+    "mission_log_vidmail": {
+      "now": "2026-11-21T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "mission_log"
+      },
+      "expect_text": "VIDMAIL"
+    },
+    "station_plate": {
+      "now": "2026-11-14T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "station_plate"
+      },
+      "expect_text": "ORBITAL SLIPWAY 02"
+    },
+    "solar_map": {
+      "now": "2026-11-13T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "solar_map"
+      },
+      "expect_text": "SOLAR MAP"
     }
   }
 }

@@ -4,7 +4,7 @@ const mapWidth = 560;
 const mapHeight = 350;
 
 const gaussian = (distance, width) => Math.exp(-((distance / width) ** 2));
-const contourBudget = 3420;
+const contourBudget = 3220;
 const features = [
   ['ICE RIDGE', 'FRACTURE ZONE', 'PRESSURE DOMES'],
   ['CRATER RIM', 'TWIN IMPACTS', 'CRATER CHAIN'],
@@ -300,6 +300,14 @@ export function surveyTerrain(world, seed, relief, sites) {
   });
   const elevations = sites.map(({ x, y }) =>
     Math.round(relief * (height(x / mapWidth, y / mapHeight) - min) / range));
+  const sliceY = (sites[0]?.y ?? mapHeight / 2) / mapHeight;
+  const profile = Array.from({ length: 24 }, (_, idx) => {
+    const px = Math.round(idx * 160 / 23);
+    const norm = Math.max(0, Math.min(1, (height(idx / 23, sliceY) - min) / range));
+    const py = Math.round(42 - norm * 36);
+    return `${px},${py}`;
+  }).join(' ');
+  const profile_x = Math.round(((sites[0]?.x ?? mapWidth / 2) / mapWidth) * 160);
 
   // Give every elevation its longest line first, then spend the remaining
   // payload on the largest secondary features without flattening the curves.
@@ -319,6 +327,6 @@ export function surveyTerrain(world, seed, relief, sites) {
       contours[level] += svg;
       remaining -= svg.length;
     }
-    return { feature: features[world][variant], contours, shading, interval, elevations };
+    return { feature: features[world][variant], contours, shading, interval, elevations, profile, profile_x };
   }
 }

@@ -22,13 +22,16 @@ custom_fields:
       - 'Docking Clearance': docking_clearance
       - 'Signal Intercept': signal_intercept
       - 'Surface Survey': surface_survey
+      - 'Mission Log': mission_log
+      - 'Station Plate': station_plate
+      - 'Solar Map': solar_map
       - 'Daily Rotation': rotation
     default: rotation
   - keyname: author_bio
     field_type: author_bio
     name: About Space Terminal
     category: art,entertainment
-    description: A fictional spaceport for your e-paper display. Check in for a flight, read the departure board, monitor ship systems, get a mission or docking assignment, intercept a signal, or survey the surface of a moon. Pick a screen or let them rotate daily.
+    description: A 2175 Solar System spaceport terminal for your e-paper display. Check in for a flight, read the departure board, monitor ship systems, review vessel briefs and docking clearances, intercept deep-space signals, survey moon terrain, read daily Solar System dispatches, or cycle through archival monochrome station plates. Pick a screen or let them rotate daily.
     email_address: trmnl@chrls.io
     learn_more_url: https://github.com/charlesbine/trmnl-plugins/blob/main/space-terminal/README.md
 name: Space Terminal
