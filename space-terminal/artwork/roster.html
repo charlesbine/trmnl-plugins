@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Terminal — Asset Roster</title>
+<style>
+  @font-face {
+    font-family: "Departure Mono";
+    src: url("https://raw.githubusercontent.com/rektdeckard/departure-mono/75152a3/public/assets/DepartureMono-1.500.woff2") format("woff2");
+    font-display: swap;
+  }
+
+  :root {
+    --bg: #0c0d0e;
+    --surface: #141618;
+    --surface-2: #1b1e21;
+    --border: #2a2e33;
+    --border-strong: #464d56;
+    --text: #eceae2;
+    --muted: #8b929a;
+    --accent: #f4f3ee;
+    --mono: "Departure Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+    padding: 28px 28px 56px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .stat-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+
+  .stat-pill strong {
+    color: var(--text);
+    font-weight: 400;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .tabs, .subfilters, .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  button.chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+
+  button.chip:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  button.chip.active {
+    background: var(--accent);
+    color: #111;
+    border-color: var(--accent);
+  }
+
+  .section {
+    margin-bottom: 34px;
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 15px;
+    letter-spacing: 0.06em;
+  }
+
+  .section-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 16px;
+  }
+
+  .grid.portraits {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+
+  .card.ready { cursor: pointer; }
+  .card.ready:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .card.pending { border-style: dashed; opacity: 0.72; }
+
+  .media {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .grid.portraits .media {
+    aspect-ratio: 4 / 5;
+  }
+
+  .media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.2s;
+  }
+
+  body.eink-sim .media img {
+    filter: grayscale(100%) contrast(1.65) brightness(1.04);
+  }
+
+  .placeholder {
+    text-align: center;
+    padding: 18px;
+    font-family: var(--mono);
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .placeholder-box {
+    width: 44px;
+    height: 44px;
+    border: 1px dashed var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: var(--border-strong);
+  }
+
+  .corner-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    background: rgba(12, 13, 14, 0.86);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .corner-tag.right {
+    left: auto;
+    right: 8px;
+  }
+
+  .corner-tag.s2o {
+    background: #eceae2;
+    color: #111;
+    border-color: #eceae2;
+  }
+
+  .info {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .card-code {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .card-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .card-note {
+    font-size: 12.5px;
+    color: #b7bec6;
+    margin-top: 2px;
+    line-height: 1.45;
+  }
+
+  .card-foot {
+    margin-top: auto;
+    padding-top: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 7, 8, 0.92);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    z-index: 100;
+  }
+
+  .lightbox.open { display: flex; }
+
+  .lb-panel {
+    max-width: 1160px;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .lb-img-wrap {
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    max-height: 76vh;
+  }
+
+  .lb-img-wrap img {
+    max-width: 100%;
+    max-height: 76vh;
+    display: block;
+  }
+
+  body.eink-sim .lb-img-wrap img {
+    filter: grayscale(100%) contrast(1.65) brightness(1.04);
+  }
+
+  .lb-meta {
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .lb-close {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .lb-close:hover { background: var(--accent); color: #111; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="kicker">SPACE TERMINAL // THE KÁRMÁN NETWORK (2175)</div>
+      <h1>ASSET ROSTER</h1>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="controls">
+    <div class="tabs" id="category-tabs"></div>
+    <div class="subfilters" id="mfg-filters" style="display:none"></div>
+    <div class="toggles">
+      <button class="chip" id="eink-toggle" type="button">E-INK CONTRAST: OFF</button>
+    </div>
+  </div>
+
+  <main id="roster-root"></main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lb-panel">
+      <div class="lb-img-wrap"><img id="lb-img" alt=""></div>
+      <div class="lb-meta">
+        <div>
+          <div class="card-title" id="lb-title"></div>
+          <div class="card-sub" id="lb-sub" style="margin-top:3px"></div>
+          <div class="card-note" id="lb-note" style="margin-top:4px"></div>
+        </div>
+        <button class="lb-close" id="lb-close" type="button">CLOSE [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const ROSTER = {
+  stations: [
+    {
+      code: "KHP",
+      name: "Kármán Highport",
+      location: "Earth LEO",
+      tag: "ORBITAL HUB",
+      file: "docking/highport.jpg",
+      note: "Spoked rotating ring hub with 8 outer collars. Customs, transfers, and perpetual traffic holds."
+    },
+    {
+      code: "TYC",
+      name: "Tycho Port",
+      location: "Luna",
+      tag: "SURFACE PORT",
+      file: "docking/luna.jpg",
+      note: "Vaulted crater-rim city and heavy-lift hangars. Equal parts lunar tourism gateway and regolith smelter."
+    },
+    {
+      code: "MRN",
+      name: "Marineris Terraces",
+      location: "Mars",
+      tag: "SURFACE PORT",
+      file: "docking/mars.jpg",
+      note: "Canyon-wall metropolis stepped into the north rim of Valles Marineris. Dusty, industrious Martian capital."
+    },
+    {
+      code: "CON",
+      name: "Conamara Station",
+      location: "Europa",
+      tag: "SURFACE OUTPOST",
+      file: "docking/europa.jpg",
+      note: "Twin pressurized drums bridged across an active ice fissure. Sub-ice drilling and tidal stress watches."
+    },
+    {
+      code: "HUY",
+      name: "Huygens Array",
+      location: "Titan",
+      tag: "LISTENING POST",
+      file: "docking/titan.jpg",
+      note: "110-meter deep-field radio dish under methane overcast. Civil observatory sharing a basement with Naval Intel."
+    },
+    {
+      code: "ARG",
+      name: "Carrier Argus",
+      location: "Mobile Orbital Platform",
+      tag: "CARRIER",
+      file: "docking/carrier.jpg",
+      note: "Open-bay flat-top carrier ferrying atmospheric landers between Mars, Titan, and Jovian orbit."
+    },
+    {
+      code: "MRD",
+      name: "Cycler Meridian",
+      location: "Earth–Mars–Jupiter Loop",
+      tag: "CYCLER",
+      file: "docking/ark.jpg",
+      note: "Twin-drum rotating system cycler looping endlessly between inner and outer gravity wells."
+    },
+    {
+      code: "GAL",
+      name: "Galileo Domes",
+      location: "Ganymede",
+      tag: "AG COLONY",
+      file: "stations/galileo-domes.jpg",
+      note: "Six ribbed geodesic agricultural domes and orbital mirror arrays sheltered by Ganymede's magnetosphere."
+    },
+    {
+      code: "OCC",
+      name: "Occator Hub",
+      location: "Ceres · Main Belt",
+      tag: "BELT CAPITAL",
+      file: "stations/occator-hub.jpg",
+      note: "Stepped port towers and cantilevered docking booms carved into Occator Crater's dark walls above its bright salt flat."
+    },
+    {
+      code: "STK",
+      name: "Stickney Tether",
+      location: "Phobos · Mars Orbit",
+      tag: "FUEL DEPOT",
+      file: "stations/stickney-tether.jpg",
+      note: "Propellant tank farms and counterweight tether anchored along Stickney Crater high above Valles Marineris."
+    },
+    {
+      code: "ENC",
+      name: "Enceladus Works",
+      location: "Enceladus · Saturn System",
+      tag: "PLUME HARVESTER",
+      file: "stations/enceladus-works.jpg",
+      note: "Ice-plume condensation towers anchored beside tiger-stripe geysers beneath Saturn's luminous rings."
+    },
+    {
+      code: "R04",
+      name: "Kuiper Relay 04",
+      location: "Outer Edge · 42 AU",
+      tag: "DEEP RELAY",
+      file: "stations/kuiper-relay-04.jpg",
+      note: "Humanity's outermost automated listening buoy hanging alone in the dark—first to catch Helios-2's return."
+    },
+    {
+      code: "PAL",
+      name: "Pallas Yard",
+      location: "Pallas · Main Belt",
+      tag: "BELT SHIPYARD",
+      file: "stations/pallas-yard.jpg",
+      note: "Asymmetrical welded drydock cages and ore hoppers bolted directly onto Pallas's craggy cliff ridge."
+    },
+    {
+      code: "SAT-R",
+      name: "Saturn Ring Drift",
+      location: "Saturn Ring Plane",
+      tag: "ICE HARVEST",
+      file: "stations/saturn-ring-skiff.jpg",
+      note: "Belter harvesting skiff scooping house-sized water-ice boulders out of Saturn's sunlit ring field."
+    },
+    {
+      code: "CAL-R",
+      name: "Caloris Terminator Rail",
+      location: "Mercury",
+      tag: "SOLAR SMELTER",
+      file: "stations/caloris-rail.jpg",
+      note: "Rail-mounted mobile ore smelter crawling ahead of Mercury's sunrise behind towering mirror sunshades."
+    },
+    {
+      code: "APH",
+      name: "Aphrodite Aerostat",
+      location: "Venus · 52 km Cloud Deck",
+      tag: "CLOUD STATION",
+      file: "stations/aphrodite-aerostat.jpg",
+      note: "Three interconnected ribbed lifting envelopes suspending nitrogen scrubbers and lab decks above Venusian clouds."
+    }
+  ],
+
+  vistas: [
+    {
+      code: "TYC-INT-01",
+      name: "Tycho Concourse",
+      location: "Tycho Port · Luna",
+      tag: "INTERIOR VISTA",
+      file: "vistas/tycho-concourse.jpg",
+      note: "Ribbed brutalist passenger vault gazing across crater landing pads toward half-Earth in pitch-black sky."
+    },
+    {
+      code: "MRN-INT-01",
+      name: "Marineris Mezzanine",
+      location: "Marineris Terraces · Mars",
+      tag: "INTERIOR VISTA",
+      file: "vistas/marineris-mezzanine.jpg",
+      note: "Multi-level cliffside transit concourse carved into bedrock, overlooking Valles Marineris landing aprons."
+    },
+    {
+      code: "CON-INT-01",
+      name: "East Ridge Bridge",
+      location: "Conamara Station · Europa",
+      tag: "INTERIOR VISTA",
+      file: "vistas/conamara-bridge.jpg",
+      note: "Frost-rimmed armored observation gallery spanning the Europa ice fissure beneath Jupiter's banded crescent."
+    },
+    {
+      code: "GAL-INT-01",
+      name: "Galileo Ag-Dome 03",
+      location: "Galileo Domes · Ganymede",
+      tag: "INTERIOR VISTA",
+      file: "vistas/galileo-ag-dome.jpg",
+      note: "Cathedral-scale geodesic greenhouse feeding the Outer System, mirrored light shafts pouring onto crop rows."
+    },
+    {
+      code: "OCC-INT-01",
+      name: "Lower Tunnel Noodle Alley",
+      location: "Occator Hub · Ceres",
+      tag: "SLICE OF LIFE",
+      file: "vistas/occator-noodle-alley.jpg",
+      note: "Cramped rock-cut Belter corridor under steel ribs and overhead pipes—steaming broth pots between shifts."
+    },
+    {
+      code: "PAL-INT-01",
+      name: "Drydock Bay 04",
+      location: "Pallas Yard · Belt",
+      tag: "DOCKING BAY",
+      file: "vistas/pallas-bay-04.jpg",
+      note: "Soot-streaked pressurized repair bay with a Belter tug in scaffolding and an overhead crane hoisting a drive bell."
+    },
+    {
+      code: "KHP-INT-01",
+      name: "Ring Concourse Collar 04",
+      location: "Kármán Highport · Earth LEO",
+      tag: "INTERIOR VISTA",
+      file: "vistas/highport-concourse.jpg",
+      note: "Upward-curving centrifuge transit lounge framing the bright curved limb of Earth and docked ferries."
+    },
+    {
+      code: "HUY-INT-01",
+      name: "Dish Control Gallery",
+      location: "Huygens Array · Titan",
+      tag: "OPERATIONS",
+      file: "vistas/huygens-control.jpg",
+      note: "Dim radio-astronomy listening desk with analog tape reels overlooking the 110m dish in Titan's methane mist."
+    },
+    {
+      code: "MRD-INT-01",
+      name: "Spin-Drum Promenade",
+      location: "Cycler Meridian · Transit",
+      tag: "INTERIOR VISTA",
+      file: "vistas/meridian-promenade.jpg",
+      note: "0.4G rotating passenger ring gallery curving overhead with deep-space viewports showing the aft counter-drum."
+    },
+    {
+      code: "VAL-INT-01",
+      name: "Orbital Slipway 02",
+      location: "Valhalla Drydock · Callisto",
+      tag: "ORBITAL DRYDOCK",
+      file: "vistas/valhalla-drydock.jpg",
+      note: "Pressurized drydock crane cab overlooking a mid-refit hull and tethered EVA welders above Callisto's cratered horizon."
+    },
+    {
+      code: "ARG-INT-01",
+      name: "Launch Hangar Deck C-4",
+      location: "Carrier Argus · Mobile",
+      tag: "SHIP INTERIOR",
+      file: "vistas/argus-hangar.jpg",
+      note: "Ribbed steel carrier bay with tiedown chains and vac-suited crew prepping a lander before the open vacuum threshold."
+    },
+    {
+      code: "MNS-INT-01",
+      name: "Halberd CIC Ops Deck",
+      location: "MNS-44 Halberd · Saturn L4",
+      tag: "SHIP INTERIOR",
+      file: "vistas/halberd-cic.jpg",
+      note: "Windowless high-G Martian corvette ops deck—gimbaled crash couches, monochrome radar scopes, racked EVA helmets."
+    },
+    {
+      code: "MRN-INT-02",
+      name: "Canyon Line Commuter Tram",
+      location: "Marineris Terraces · Mars",
+      tag: "SLICE OF LIFE",
+      file: "vistas/marineris-tram.jpg",
+      note: "Pressurized rail car creeping along Valles Marineris during a dust squall—workers heading off shift in muted light."
+    },
+    {
+      code: "TYC-INT-02",
+      name: "Earthrise Overlook Lounge",
+      location: "Tycho Port · Luna",
+      tag: "LUNAR TOURISM",
+      file: "vistas/tycho-overlook-lounge.jpg",
+      note: "Mid-century lunar hotel bar with curved brushed-metal counter and gibbous Earth floating above crater ridges."
+    },
+    {
+      code: "TYC-INT-03",
+      name: "Regolith Mass-Driver Rail",
+      location: "Tycho Port · Luna",
+      tag: "HEAVY INDUSTRY",
+      file: "vistas/tycho-mass-driver.jpg",
+      note: "Kilometers-long electromagnetic cargo accelerator climbing the crater wall past smelting silos and ore haulers."
+    },
+    {
+      code: "MRN-INT-03",
+      name: "Great Aquifer Water Hall",
+      location: "Marineris Terraces · Mars",
+      tag: "CIVIC INFRA",
+      file: "vistas/marineris-aquifer-hall.jpg",
+      note: "Monumental vaulted Martian water reservoir with mirror-still cisterns and upper hydroponic filtration galleries."
+    },
+    {
+      code: "CON-INT-02",
+      name: "Sub-Ice Core Drill Cavern",
+      location: "Conamara Station · Europa",
+      tag: "DEEP SCIENCE",
+      file: "vistas/conamara-drill-cavern.jpg",
+      note: "Floodlit glacial chamber beneath Europa's crust where a towering thermal drill descends toward the dark ocean."
+    },
+    {
+      code: "HUY-INT-02",
+      name: "Kraken Mare Research Pier",
+      location: "Huygens Array · Titan",
+      tag: "SURFACE VISTA",
+      file: "vistas/titan-kraken-pier.jpg",
+      note: "Frosted lattice pier and moored amphibious hover-barge overlooking Titan's mirror-flat liquid methane sea."
+    },
+    {
+      code: "KHP-INT-02",
+      name: "Arrivals Customs Hall",
+      location: "Kármán Highport · Earth LEO",
+      tag: "SPACEPORT OPS",
+      file: "vistas/highport-customs-hall.jpg",
+      note: "Brutalist waffle-slab arrivals hall with booths 01–06 and travelers filing through Airlock Gate A."
+    },
+    {
+      code: "KHP-INT-03",
+      name: "Radial Spoke Shaft 07",
+      location: "Kármán Highport · Earth LEO",
+      tag: "TRANSIT INFRA",
+      file: "vistas/highport-spoke-shaft.jpg",
+      note: "Vertigo-inducing climb from 0.8G up to the zero-G central hub as Pod 07 rides the magnetic guide rails."
+    },
+    {
+      code: "MULE-INT-01",
+      name: "Deck 3 Crew Galley",
+      location: "HA-2407 Mule · Transit",
+      tag: "SHIP INTERIOR",
+      file: "vistas/mule-galley.jpg",
+      note: "Bolted aluminum mess table, steaming stainless coffee urn, and quiet coveralls between long torch burns."
+    },
+    {
+      code: "DEM-INT-01",
+      name: "Ag-Cylinder Demeter",
+      location: "Earth–Luna L4",
+      tag: "O'NEILL HABITAT",
+      file: "vistas/demeter-cylinder.jpg",
+      note: "Terraced orchards, canals, and modular farmhouses curving overhead around central-axis clouds inside a spinning cylinder."
+    },
+    {
+      code: "OCC-INT-02",
+      name: "Water & Freight Exchange",
+      location: "Occator Hub · Ceres",
+      tag: "BELT COMMERCE",
+      file: "vistas/occator-exchange.jpg",
+      note: "Rock-ribbed Belter commodities floor beneath a towering mechanical split-flap board tracking H2O, D2, ore, and soy."
+    },
+    {
+      code: "MRN-INT-04",
+      name: "Tharsis Naval Briefing Hall",
+      location: "Marineris Terraces · Mars",
+      tag: "FLEET OPS",
+      file: "vistas/tharsis-briefing-hall.jpg",
+      note: "Brutalist Martian flight-ops amphitheater facing a colossal wall-sized monochrome orbital mechanics plotting board."
+    },
+    {
+      code: "FAR-INT-01",
+      name: "Astrometrics Cupola",
+      location: "XR-1605 Faraday · Outer Edge",
+      tag: "SHIP INTERIOR",
+      file: "vistas/faraday-cupola.jpg",
+      note: "Curved spherical observatory dome with optical star-tracker and desk-lit charts gazing into the outer dark."
+    }
+  ],
+
+  ships: [
+    // Tharsis Dynamics (Mars)
+    {
+      code: "MNS-44",
+      name: "Halberd",
+      shipClass: "Crescent-class Patrol Corvette",
+      manufacturer: "Tharsis Dynamics",
+      regime: "ORBITAL",
+      file: "ships/tharsis-halberd.jpg",
+      note: "Faceted stealth-composite Duster patrol hull built for outer-ring intercepts and cold running."
+    },
+    {
+      code: "KS-1701",
+      name: "Kestrel",
+      shipClass: "Kestrel-class Fast Courier",
+      manufacturer: "Tharsis Dynamics",
+      regime: "SURFACE-TO-ORBIT",
+      file: "ships/tharsis-kestrel.jpg",
+      note: "High-burn diplomatic and medical express dart linking Marineris, Tycho, and Highport."
+    },
+    {
+      code: "MR-4001",
+      name: "Sundog",
+      shipClass: "Sundog-class Recon Probe",
+      manufacturer: "Tharsis Dynamics",
+      regime: "ORBITAL",
+      file: "ships/tharsis-sundog.jpg",
+      note: "Uncrewed faceted stealth mapping and passive ELINT probe with tri-radial sensor blades."
+    },
+
+    // Kármán Heavy Industries (Earth / Luna)
+    {
+      code: "KS-0412",
+      name: "Lantern",
+      shipClass: "Lantern-class Lifting-Body Ferry",
+      manufacturer: "Kármán Heavy Industries",
+      regime: "SURFACE-TO-ORBIT",
+      file: "ships/karman-lantern.jpg",
+      note: "Wingless ceramic manta-wedge passenger ferry running Earth–Highport and Tycho commuter hops."
+    },
+    {
+      code: "HA-2407",
+      name: "Mule",
+      shipClass: "Mule-class Bulk Freighter",
+      manufacturer: "Kármán Heavy Industries",
+      regime: "ORBITAL",
+      file: "ships/karman-mule.jpg",
+      note: "Boxy intermodal truss spine hauling Ganymede produce, water-ice tanks, and heavy machinery."
+    },
+    {
+      code: "CL-0516",
+      name: "Nursery",
+      shipClass: "Nursery-class Habitat Tender",
+      manufacturer: "Kármán Heavy Industries",
+      regime: "ORBITAL",
+      file: "ships/karman-nursery.jpg",
+      note: "Triple-biodome hydroponics and habitat tender supplying Galileo Domes and outer outposts."
+    },
+
+    // Ceres Beltworks Co-op (The Belt)
+    {
+      code: "AT-0804",
+      name: "Anvil",
+      shipClass: "Anvil-class Twin-Boom Tug",
+      manufacturer: "Ceres Beltworks Co-op",
+      regime: "ORBITAL",
+      file: "ships/ceres-anvil.jpg",
+      note: "Asymmetric open-gantry catamaran tug with off-center crane cab, winches, and grapple arms."
+    },
+    {
+      code: "IC-9086",
+      name: "Icefin",
+      shipClass: "Icefin-class Outer Runner",
+      manufacturer: "Ceres Beltworks Co-op",
+      regime: "ORBITAL",
+      file: "ships/ceres-icefin.jpg",
+      note: "Field-weldable open-truss Belter runner hauling cryo cargo along the Europa–Titan circuit."
+    },
+    {
+      code: "TR-7730",
+      name: "Spool",
+      shipClass: "Spool-class Relay Tender",
+      manufacturer: "Ceres Beltworks Co-op",
+      regime: "ORBITAL",
+      file: "ships/ceres-spool.jpg",
+      note: "Twin-drum tether & laser-comms relay tender with skeletal deployment crane servicing Relay 04."
+    },
+
+    // Valhalla Marine (Callisto)
+    {
+      code: "DS-2245",
+      name: "Cormorant",
+      shipClass: "Cormorant-class Heavy VTOL Lander",
+      manufacturer: "Valhalla Marine",
+      regime: "SURFACE-TO-ORBIT",
+      file: "ships/valhalla-cormorant.jpg",
+      note: "Squat quad-podded VTOL cargo dropship built for Mars dust squalls, Titan haze, and Europa pads."
+    },
+    {
+      code: "SV-1138",
+      name: "Parallax",
+      shipClass: "Parallax-class Jovian Survey Ship",
+      manufacturer: "Valhalla Marine",
+      regime: "ORBITAL",
+      file: "ships/valhalla-parallax.jpg",
+      note: "Whipple-armored radiation-hardened science vessel carrying dorsal SAR dish and ventral lidar."
+    },
+    {
+      code: "XR-1605",
+      name: "Faraday",
+      shipClass: "Faraday-class Centrifuge Explorer",
+      manufacturer: "Valhalla Marine",
+      regime: "ORBITAL",
+      file: "ships/valhalla-faraday.jpg",
+      note: "Long-spine deep-field vessel with mid-ship rotating gravity wheel for multi-year Saturn/Kuiper runs."
+    }
+  ]
+};
+
+let activeTab = "all";
+let activeMfg = "all";
+
+const countReady = arr => arr.filter(x => x.file).length;
+
+function renderStats() {
+  const s = countReady(ROSTER.stations), st = ROSTER.stations.length;
+  const v = countReady(ROSTER.vistas), vt = ROSTER.vistas.length;
+  const sh = countReady(ROSTER.ships), sht = ROSTER.ships.length;
+  document.getElementById("stats").innerHTML = `
+    <span class="stat-pill">TOTAL <strong>${s + v + sh}/${st + vt + sht}</strong></span>
+    <span class="stat-pill">STATIONS <strong>${s}/${st}</strong></span>
+    <span class="stat-pill">VISTAS <strong>${v}/${vt}</strong></span>
+    <span class="stat-pill">SHIPS <strong>${sh}/${sht}</strong></span>
+  `;
+}
+
+function renderTabs() {
+  const tabs = [
+    ["all", "ALL ASSETS"],
+    ["vistas", `VISTAS & INTERIORS (${countReady(ROSTER.vistas)}/${ROSTER.vistas.length})`],
+    ["stations", `STATIONS (${countReady(ROSTER.stations)}/${ROSTER.stations.length})`],
+    ["ships", `SHIPS (${countReady(ROSTER.ships)}/${ROSTER.ships.length})`]
+  ];
+  const el = document.getElementById("category-tabs");
+  el.innerHTML = tabs.map(([id, label]) =>
+    `<button class="chip ${activeTab === id ? "active" : ""}" data-tab="${id}" type="button">${label}</button>`
+  ).join("");
+  el.querySelectorAll("button").forEach(btn => btn.onclick = () => {
+    activeTab = btn.dataset.tab;
+    render();
+  });
+
+  const mfgEl = document.getElementById("mfg-filters");
+  if (activeTab === "ships" || activeTab === "all") {
+    const mfgs = ["all", ...new Set(ROSTER.ships.map(s => s.manufacturer))];
+    mfgEl.style.display = "flex";
+    mfgEl.innerHTML = mfgs.map(m =>
+      `<button class="chip ${activeMfg === m ? "active" : ""}" data-mfg="${m}" type="button">${m === "all" ? "ALL SHIPYARDS" : m.toUpperCase()}</button>`
+    ).join("");
+    mfgEl.querySelectorAll("button").forEach(btn => btn.onclick = () => {
+      activeMfg = btn.dataset.mfg;
+      render();
+    });
+  } else {
+    mfgEl.style.display = "none";
+  }
+}
+
+function cardHTML(item, kind) {
+  const ready = Boolean(item.file);
+  const tagLeft = (kind === "stations" || kind === "vistas") ? item.tag : kind === "ships" ? item.manufacturer.toUpperCase() : item.faction.toUpperCase();
+  const tagRight = kind === "ships" ? item.regime : (ready ? "READY" : "PLANNED");
+  const rightClass = kind === "ships" && item.regime === "SURFACE-TO-ORBIT" ? "corner-tag right s2o" : "corner-tag right";
+  const sub = (kind === "stations" || kind === "vistas") ? item.location : kind === "ships" ? item.shipClass : item.role;
+
+  return `
+    <article class="card ${ready ? "ready" : "pending"}" ${ready ? `data-file="${item.file}" data-title="${item.code} · ${item.name}" data-sub="${sub}" data-note="${item.note.replace(/"/g, "&quot;")}"` : ""}>
+      <div class="media">
+        ${ready
+          ? `<img src="${item.file}" alt="${item.name}" loading="lazy">`
+          : `<div class="placeholder"><div class="placeholder-box">+</div><span>SLOT PENDING</span></div>`
+        }
+        <span class="corner-tag">${tagLeft}</span>
+        <span class="${rightClass}">${tagRight}</span>
+      </div>
+      <div class="info">
+        <div class="row-top">
+          <div class="card-title">${item.name}</div>
+          <div class="card-code">${item.code}</div>
+        </div>
+        <div class="card-sub">${sub}</div>
+        <p class="card-note">${item.note}</p>
+        <div class="card-foot">
+          <span>${ready ? item.file : "NOT GENERATED YET"}</span>
+          <span>${ready ? "CLICK TO INSPECT" : "—"}</span>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function render() {
+  renderStats();
+  renderTabs();
+  const root = document.getElementById("roster-root");
+  const sections = [];
+
+  if (activeTab === "all" || activeTab === "vistas") {
+    sections.push(`
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">VISTAS &amp; INTERIORS // LIFE ON STATION</h2>
+          <span class="section-meta">${countReady(ROSTER.vistas)} OF ${ROSTER.vistas.length} RENDERED · 1280×720 GRAYSCALE</span>
+        </div>
+        <div class="grid">${ROSTER.vistas.map(v => cardHTML(v, "vistas")).join("")}</div>
+      </section>
+    `);
+  }
+
+  if (activeTab === "all" || activeTab === "ships") {
+    const list = activeMfg === "all" ? ROSTER.ships : ROSTER.ships.filter(s => s.manufacturer === activeMfg);
+    sections.push(`
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">FLEET REGISTRY // 4 SHIPYARDS × 3 CLASSES</h2>
+          <span class="section-meta">${countReady(list)} OF ${list.length} RENDERED · 1280×720 GRAYSCALE</span>
+        </div>
+        <div class="grid">${list.map(s => cardHTML(s, "ships")).join("")}</div>
+      </section>
+    `);
+  }
+
+  if (activeTab === "all" || activeTab === "stations") {
+    sections.push(`
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">STATION PLATES // RECON ARCHIVE</h2>
+          <span class="section-meta">${countReady(ROSTER.stations)} OF ${ROSTER.stations.length} RENDERED</span>
+        </div>
+        <div class="grid">${ROSTER.stations.map(s => cardHTML(s, "stations")).join("")}</div>
+      </section>
+    `);
+  }
+
+  root.innerHTML = sections.join("");
+
+  root.querySelectorAll(".card.ready").forEach(card => {
+    card.onclick = () => {
+      document.getElementById("lb-img").src = card.dataset.file;
+      document.getElementById("lb-title").textContent = card.dataset.title;
+      document.getElementById("lb-sub").textContent = card.dataset.sub;
+      document.getElementById("lb-note").textContent = card.dataset.note;
+      document.getElementById("lightbox").classList.add("open");
+    };
+  });
+}
+
+const lb = document.getElementById("lightbox");
+document.getElementById("lb-close").onclick = () => lb.classList.remove("open");
+lb.onclick = e => { if (e.target === lb) lb.classList.remove("open"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+
+const einkBtn = document.getElementById("eink-toggle");
+einkBtn.onclick = () => {
+  const on = document.body.classList.toggle("eink-sim");
+  einkBtn.classList.toggle("active", on);
+  einkBtn.textContent = `E-INK CONTRAST: ${on ? "ON" : "OFF"}`;
+};
+
+render();
+</script>
+</body>
+</html>
