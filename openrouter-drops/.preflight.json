@@ -1,0 +1,14 @@
+{
+  "scenarios": {
+    "catalog": {
+      "now": "2026-11-06T12:00:00Z",
+      "mocks": {"https://openrouter.ai/api/v1/models": {"json_file": "tests/fixtures/models.json"}},
+      "expect_text": "Gemini"
+    },
+    "empty": {
+      "now": "2026-11-06T12:00:00Z",
+      "mocks": {"https://openrouter.ai/api/v1/models": {"json": {"data": []}}},
+      "expect_text": "No matching models"
+    }
+  }
+}

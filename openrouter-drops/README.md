@@ -23,9 +23,12 @@ rendering tests rather than vendor descriptions.
 The full view is a top-aligned model table with catalog-added dates, context
 windows and token prices. It supplies up to 16 ranked models; TRMNL's table
 overflow engine fits the rows to each display. Cost mode shows the selected
-blend instead of separate input/output columns. Half views show up to three
-models, and the quadrant focuses on the first result. Layouts use TRMNL
-Framework 3.0.3 without custom CSS.
+blend instead of separate input/output columns. The vertical half shows up to
+seven models on X and three on OG. The horizontal half shows up to three, and
+the quadrant focuses on the first result. All three mashups use larger model
+names and labels on X. With six or seven rows in the X landscape vertical half,
+long names use one line so every model's prices stay visible. Layouts use
+TRMNL Framework 3.0.3 without custom CSS.
 
 ## User options
 
@@ -93,8 +96,9 @@ views on OG 1-bit, OG 2-bit, and X 4-bit in landscape and portrait. OG is
 framework's corresponding slots. Tests use TRMNL's current device definitions
 and enforce their PNG delivery limits.
 
-`tests/density_spec.rb` verifies that the full view uses the available height
-and shows at least ten models on X when enough models match.
+`tests/density_spec.rb` verifies that the full view shows at least ten models
+on X when enough models match, and checks the visible row count in the vertical
+half on OG and X.
 `tests/display_spec.rb` runs eight representative settings combinations across
 every view and display, including all model types, the three sorts, cost mixes,
 date windows, and incompatible filters. It also checks filtered dark-mode

@@ -49,18 +49,22 @@ function matchesType(model, type) {
 function blendedRate(model, inputRatio) {
   const outputs = model.architecture && model.architecture.output_modalities;
   if (!Array.isArray(outputs) || outputs.length !== 1 || outputs[0] !== "text") return null;
-  const input = tokenRate(model.pricing && model.pricing.prompt);
-  const output = tokenRate(model.pricing && model.pricing.completion);
+  const input = tokenRate(model.pricing?.prompt);
+  const output = tokenRate(model.pricing?.completion);
   return input === null || output === null ? null : (inputRatio * input + output) / (inputRatio + 1);
+}
+
+function option(choices, value, fallback) {
+  return typeof value === "string" && Object.hasOwn(choices, value) ? value : fallback;
 }
 
 function transform(input) {
   if (!input || !Array.isArray(input.data)) return input;
   const fields = input.trmnl && input.trmnl.plugin_settings && input.trmnl.plugin_settings.custom_fields_values || {};
-  const sort = Object.prototype.hasOwnProperty.call(SORTS, fields.sort_by) ? fields.sort_by : "newest";
-  const type = Object.prototype.hasOwnProperty.call(TYPES, fields.model_type) ? fields.model_type : "all";
-  const mix = Object.prototype.hasOwnProperty.call(MIXES, fields.token_mix) ? fields.token_mix : "3to1";
-  const days = ["7", "30", "90"].includes(String(fields.added_within)) ? Number(fields.added_within) : 0;
+  const sort = option(SORTS, fields.sort_by, "newest");
+  const type = option(TYPES, fields.model_type, "all");
+  const mix = option(MIXES, fields.token_mix, "3to1");
+  const days = [7, 30, 90, "7", "30", "90"].includes(fields.added_within) ? Number(fields.added_within) : 0;
   const inputRatio = MIXES[mix];
   const now = Date.now() / 1000;
   const cutoff = days ? (Math.floor(now / 86400) - days + 1) * 86400 : 0;
@@ -93,8 +97,8 @@ function transform(input) {
       name: model.name,
       added_date: new Date(model.created * 1000).toISOString().slice(0, 10),
       context: contextDisplay(model.context_length),
-      input_price: priceDisplay(model.pricing && model.pricing.prompt),
-      output_price: priceDisplay(model.pricing && model.pricing.completion),
+      input_price: priceDisplay(model.pricing?.prompt),
+      output_price: priceDisplay(model.pricing?.completion),
       blended_price: blend === null ? "Not comparable" : priceDisplay(blend),
       blend_available: blend !== null,
       modality: model.architecture && typeof model.architecture.modality === "string"

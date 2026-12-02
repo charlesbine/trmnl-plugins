@@ -13,7 +13,7 @@ RSpec.describe 'Display boundaries' do
   %w[full half_horizontal half_vertical quadrant].product(screens).each do |view, display|
     %w[long_list single_model missing_metadata].each do |scenario|
       it "fits #{scenario} in #{view} on #{TRMNLP::Testing.screen_name(display)}" do
-        models = catalog.fetch('data').reject { it.fetch('id').start_with?('openrouter/') }.first(5)
+        models = catalog.fetch('data').reject { it.fetch('id').start_with?('openrouter/') }.first(7)
         if scenario == 'missing_metadata'
           models.each { it.delete('pricing'); it.delete('context_length'); it.delete('description') }
         else
