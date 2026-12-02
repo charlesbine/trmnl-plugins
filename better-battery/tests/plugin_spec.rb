@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe 'Better Battery' do
+  let(:variables) { { trmnl: { device: { percent_charged: 85 } } } }
+  it_behaves_like 'a publishable recipe'
+
   displays = [
     { device: 'og_png' }, { device: 'og_png', orientation: :portrait },
     { device: 'og_plus' }, { device: 'og_plus', orientation: :portrait },

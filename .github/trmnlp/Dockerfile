@@ -1,0 +1,1 @@
+FROM trmnl/trmnlp:latest@sha256:b2c2633477494eca4c3e4407a084ff97caa1e20683faaccc63441975daac1e5f

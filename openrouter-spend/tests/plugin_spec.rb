@@ -7,6 +7,10 @@ RSpec.describe 'OpenRouter Spend' do
   let(:url) { 'https://openrouter.ai/api/v1/key' }
   let(:payload) { JSON.parse(File.read(File.join(__dir__, 'fixtures/key.json'))) }
 
+  let(:custom_fields) { { openrouter_api_key: 'demo' } }
+  let(:mocks) { { trigger => { json: { data: { count: 473 } } } } }
+  it_behaves_like 'a publishable recipe'
+
   def render_spend(view, response, **options)
     trmnl.render(
       view: view,

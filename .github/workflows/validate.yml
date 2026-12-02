@@ -6,15 +6,40 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-env:
-  TRMNLP_IMAGE: trmnl/trmnlp@sha256:5558373f96d84897c59bbfe435e0165c1ce99f4fe67de776f1d82c811fbde9fe
 jobs:
-  validate:
+  discover:
     runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.modules.outputs.modules }}
+      image: ${{ steps.modules.outputs.image }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: modules
+        name: Read plugin settings and TRMNLP image
+        run: |
+          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          modules = sorted(p.parent.parent.name for p in Path(".").glob("*/src/settings.yml"))
+          if not modules:
+              raise SystemExit("No plugin settings found")
+          print("modules=" + json.dumps(modules))
+          image = Path(".github/trmnlp/Dockerfile").read_text().strip().removeprefix("FROM ")
+          print(f"image={image}")
+          PYTHON
+
+  validate:
+    needs: discover
+    runs-on: ubuntu-latest
+    env:
+      TRMNLP_IMAGE: ${{ needs.discover.outputs.image }}
     strategy:
       fail-fast: false
       matrix:
-        module: [better-battery, llm-benchmark-leaders, openrouter-drops, openrouter-spend, prompt-frame, space-terminal]
+        module: ${{ fromJSON(needs.discover.outputs.modules) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,7 +52,9 @@ jobs:
         run: docker run --rm -v "$PWD:/plugin" --entrypoint sh "$TRMNLP_IMAGE" -c 'if ls tests/*_test.js >/dev/null 2>&1; then node --test tests/*_test.js; fi'
       - name: Browser tests
         working-directory: ${{ matrix.module }}
-        run: docker run --rm -v "$PWD:/plugin" "$TRMNLP_IMAGE" test --report report
+        run: |
+          docker run --rm -v "$PWD:/plugin" "$TRMNLP_IMAGE" test --report report
+          jq -e 'any(.examples[]; .status == "passed" and (.description | contains("behaves like a publishable recipe")))' report/report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -52,5 +79,3 @@ jobs:
       - run: git diff --exit-code -- src
       - run: npm test
       - run: npm run build:studio
-      - name: Lint
-        run: docker run --rm -v "$PWD:/plugin" "$TRMNLP_IMAGE" lint
