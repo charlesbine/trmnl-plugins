@@ -1,6 +1,10 @@
+{% if screen == 'unavailable' %}
+  {% render "terminal_unavailable" %}
+{% else %}
+<div class="layout terminal-full">
 {% case screen %}
 {% when 'docking_clearance' %}
-<main class="layout terminal-screen st-dock">
+<main class="terminal-screen st-dock">
   <div class="st-dock-frame">
     <header class="st-dock-header">
       <h1>DOCKING CLEARANCE</h1>
@@ -11,7 +15,10 @@
         <p class="st-dock-berth">{{ dock.berth | escape }}</p>
         {% assign dock_destination_length = dock.destination | size %}
         <p class="st-dock-destination{% if dock_destination_length > 16 %} st-dock-destination-long{% endif %}">{{ dock.destination | escape }}</p>
-        <p class="st-dock-clearance">{{ dock.clearance | escape }}</p>
+        <p class="st-dock-clearance{% if dock.clearance contains 'HOLD' %} hold{% endif %}">{{ dock.clearance | escape }}</p>
+        {% if dock.range_km %}
+          <p class="st-dock-telemetry"><span>RNG {{ dock.range_km | escape }}</span><span>VEL {{ dock.closing | escape }}</span><span>{{ dock.dock_mode | escape }}</span></p>
+        {% endif %}
       </section>
 
       {% render "terminal_station_map" with dock: dock %}
@@ -25,19 +32,15 @@
   </div>
 </main>
 {% when 'signal_intercept' %}
-{% assign signal_marker = signal.marker | plus: 0 | at_least: 8 | at_most: 492 %}
-<main class="layout terminal-screen st-signal">
-  <header class="st-signal-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
+<main class="terminal-screen st-signal">
+  <header class="st-signal-header"><h1>SIGNAL INTERCEPT</h1><span{% if signal.distress == true %} class="terminal-fraction-distress"{% endif %}>{{ signal.kind | default: 'ACQUIRED' | escape }}</span></header>
   <div class="st-signal-body">
-    <svg class="st-signal-plot" viewBox="0 0 500 240" preserveAspectRatio="none" role="img" aria-label="Signal waveform with acquisition marker">
+    <svg class="st-signal-plot" viewBox="0 0 500 240" preserveAspectRatio="none" role="img" aria-label="Signal waveform">
       <g class="st-signal-grid">
         <path d="M83 4V236 M167 4V236 M250 4V236 M333 4V236 M417 4V236"/>
         <path d="M4 48H496 M4 96H496 M4 144H496 M4 192H496"/>
       </g>
-      {% unless signal.distress or signal.kind == 'QUIET SCAN' %}<g class="st-signal-marker" transform="translate({{ signal_marker }},0)">
-        <path d="M0 15V225"/>
-        <path d="M-7 4H7L0 14Z M-7 236H7L0 226Z"/>
-      </g>{% endunless %}
+      {% if signal_marker %}{% render "terminal_signal_marker" with x: signal_marker %}{% endif %}
       <polyline class="st-signal-trace" points="{{ signal.trace | escape }}"/>
     </svg>
     <div class="st-signal-readouts">
@@ -51,10 +54,10 @@
       </div>
     </div>
   </div>
-  <footer class="st-signal-footer">{% if signal.distress %}SOS / ... --- ... · {% endif %}REPEAT INTERVAL <strong>{{ signal.repeat_interval | escape }}</strong></footer>
+  <footer class="st-signal-footer">{% if signal.distress == true %}SOS / ... --- ... · {% endif %}REPEAT INTERVAL <strong>{{ signal.repeat_interval | escape }}</strong></footer>
 </main>
 {% when 'surface_survey' %}
-<main class="layout terminal-screen st-survey" aria-label="Surface Survey">
+<main class="terminal-screen st-survey" aria-label="Surface Survey">
   <div class="st-survey-plate">
     <div class="st-survey-chart">
       <header class="st-survey-head">
@@ -66,10 +69,11 @@
         <g class="st-survey-contours">
           {% for contour in survey.contours %}
             {% assign contour_index = forloop.index | modulo: 5 %}
-            <path{% if contour_index == 0 %} class="st-survey-index"{% endif %} d="{{ contour | escape }}"/>
+            <path{% if contour_index == 0 %} class="st-survey-index"{% endif %} d="{{ contour | replace: ',', ' ' | escape }}"/>
           {% endfor %}
         </g>
         <path class="st-survey-map-ticks" d="M70 0v5m70-5v5m70-5v5m70-5v9m70-9v5m70-5v5m70-5v5 M70 350v-5m70 5v-5m70 5v-5m70 5v-9m70 9v-5m70 5v-5m70 5v-5 M0 70h5m-5 70h5m-5 70h5m-5 70h5 M560 70h-5m5 70h-5m5 70h-5m5 70h-5"/>
+        <path class="st-survey-graticule" d="M67 70h6m-3-3v6 M137 70h6m-3-3v6 M207 70h6m-3-3v6 M277 70h6m-3-3v6 M347 70h6m-3-3v6 M417 70h6m-3-3v6 M487 70h6m-3-3v6 M67 140h6m-3-3v6 M137 140h6m-3-3v6 M207 140h6m-3-3v6 M277 140h6m-3-3v6 M347 140h6m-3-3v6 M417 140h6m-3-3v6 M487 140h6m-3-3v6 M67 210h6m-3-3v6 M137 210h6m-3-3v6 M207 210h6m-3-3v6 M277 210h6m-3-3v6 M347 210h6m-3-3v6 M417 210h6m-3-3v6 M487 210h6m-3-3v6 M67 280h6m-3-3v6 M137 280h6m-3-3v6 M207 280h6m-3-3v6 M277 280h6m-3-3v6 M347 280h6m-3-3v6 M417 280h6m-3-3v6 M487 280h6m-3-3v6"/>
         <g transform="translate({{ survey.site_x | plus: 0 }},{{ survey.site_y | plus: 0 }})">
           <path d="M0 0l-49-44h-19" stroke="white" stroke-width="7" fill="none"/>
           <path d="M0 0l-49-44h-19" stroke="black" stroke-width="2" fill="none"/>
@@ -78,21 +82,46 @@
           <text x="-94" y="-39" text-anchor="middle">SITE A</text>
         </g>
         {% if survey.site_b %}
+          {% assign a_left = survey.site_x | minus: 124 %}{% assign a_right = a_left | plus: 60 %}
+          {% assign a_top = survey.site_y | minus: 57 %}{% assign a_bottom = a_top | plus: 25 %}
+          {% assign b_left = survey.site_b.x | plus: 40 %}{% assign b_right = b_left | plus: 64 %}
+          {% assign b_top = survey.site_b.y | minus: 39 %}{% assign b_bottom = b_top | plus: 25 %}
+          {% if b_left <= a_right and b_right >= a_left and b_top <= a_bottom and b_bottom >= a_top %}
+            {% assign b_top = a_top | minus: 29 %}
+            {% if b_top < 1 %}{% assign b_top = survey.site_y | plus: 10 %}{% endif %}
+          {% endif %}
+          {% assign label_y = b_top | minus: survey.site_b.y %}
+          {% assign leader_y = label_y | plus: 13 %}
           <g transform="translate({{ survey.site_b.x | plus: 0 }},{{ survey.site_b.y | plus: 0 }})">
-            <path d="M0 0l28-26h14" stroke="white" stroke-width="7" fill="none"/>
-            <path d="M0 0l28-26h14" stroke="black" stroke-width="2" fill="none"/>
+            <path d="M0 0L28 {{ leader_y }}h14" stroke="white" stroke-width="7" fill="none"/>
+            <path d="M0 0L28 {{ leader_y }}h14" stroke="black" stroke-width="2" fill="none"/>
             <path d="M0-6l6 6-6 6-6-6Z" fill="white" stroke="black" stroke-width="2"/>
-            <rect x="40" y="-39" width="64" height="25" fill="white" stroke="black" stroke-width="2"/>
-            <text x="72" y="-21" text-anchor="middle">SITE B</text>
+            <rect x="40" y="{{ label_y }}" width="64" height="25" fill="white" stroke="black" stroke-width="2"/>
+            <text x="72" y="{{ label_y | plus: 18 }}" text-anchor="middle">SITE B</text>
           </g>
         {% endif %}
-        <g transform="translate(516 302)">
+        {% comment %}Keep the map key's 69-unit strip clear of both site markers, leaders and labels.{% endcomment %}
+        {% assign a_top = survey.site_y | minus: 58 %}{% assign a_bottom = survey.site_y | plus: 5 %}
+        {% if survey.site_b %}
+          {% assign b_bottom = b_top | plus: 26 %}
+          {% assign b_top = b_top | minus: 1 %}
+          {% assign marker_top = survey.site_b.y | minus: 8 %}{% assign marker_bottom = survey.site_b.y | plus: 8 %}
+          {% assign b_top = b_top | at_most: marker_top %}{% assign b_bottom = b_bottom | at_least: marker_bottom %}
+        {% endif %}
+        {% assign key_rows = '302,34,175,315' | split: ',' %}
+        {% for row in key_rows %}
+          {% assign key_top = row | minus: 34 %}{% assign key_bottom = row | plus: 35 %}
+          {% if key_top <= a_bottom and key_bottom >= a_top %}{% continue %}{% endif %}
+          {% if survey.site_b and key_top <= b_bottom and key_bottom >= b_top %}{% continue %}{% endif %}
+          {% assign key_y = row %}{% break %}
+        {% endfor %}
+        <g transform="translate(516 {{ key_y }})">
           <rect x="-16" y="-34" width="32" height="58" fill="white"/>
           <text x="0" y="-16" text-anchor="middle">N</text>
           <path d="M0-8l8 18-8-4-8 4Z" fill="black"/>
           <path d="M0 6v13" stroke="black" stroke-width="2"/>
         </g>
-        <g transform="translate(28 317)">
+        <g transform="translate(28 {{ key_y | plus: 15 }})">
           <rect x="-9" y="-23" width="192" height="43" fill="white"/>
           <text x="84" y="-3" text-anchor="middle">5 KM</text>
           <path d="M0 4v11m0-5h168m0-6v11" stroke="black" stroke-width="2" fill="none"/>
@@ -105,79 +134,92 @@
         <span>RELIEF</span>
         <strong>{{ survey.relief | plus: 0 }} M</strong>
       </div>
-      <div class="st-survey-state">{{ survey.status | escape }}{% if survey.interval %}<p>CONTOURS {{ survey.interval }} M</p>{% endif %}</div>
-      {% if survey.elevations %}
+      <div class="st-survey-state">{{ survey.status | escape }}{% if survey.interval %}<p>CONTOURS {{ survey.interval | escape }} M</p>{% endif %}</div>
+      {% if survey.profile %}
+        <div class="st-survey-profile">
+          <span>SLICE PROFILE</span>
+          <svg viewBox="0 0 160 44" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="0,44 {{ survey.profile | escape }} 160,44" fill="#000" fill-opacity="0.16"/>
+            <polyline points="{{ survey.profile | escape }}" fill="none" stroke="#000" stroke-width="1.8"/>
+            {% if survey.profile_x %}<line x1="{{ survey.profile_x | plus: 0 }}" y1="2" x2="{{ survey.profile_x | plus: 0 }}" y2="44" stroke="#000" stroke-width="1" stroke-dasharray="2 2"/>{% endif %}
+          </svg>
+        </div>
+      {% endif %}
+      {% assign elevation_a = survey.elevations[0] | strip %}
+      {% assign elevation_b = survey.elevations[1] | strip %}
+      {% unless survey.site_b %}{% assign elevation_b = '' %}{% endunless %}
+      {% if elevation_a != empty or elevation_b != empty %}
         <div class="st-survey-datum">
           <span>ABOVE DATUM</span>
-          <div><b>A</b> +{{ survey.elevations[0] }} M</div>
-          {% if survey.site_b %}<div><b>B</b> +{{ survey.elevations[1] }} M</div>{% endif %}
+          {% if elevation_a != empty %}<div><b>A</b> +{{ elevation_a | escape }} M</div>{% endif %}
+          {% if elevation_b != empty %}<div><b>B</b> +{{ elevation_b | escape }} M</div>{% endif %}
         </div>
       {% endif %}
     </aside>
   </div>
 </main>
 {% when 'departure_board' %}
-<main class="layout terminal-screen">
+<main class="terminal-screen">
   <div class="terminal-board-frame">
     <header class="terminal-board-header">
-      <div><h1>{{ board.title }}</h1><p>{{ board.subtitle }}</p></div>
-      <div class="terminal-clock">{{ board.telemetry.clock }} <small>:{{ board.telemetry.millis }}</small></div>
+      <div><h1>{{ board.title | escape }}</h1><p>{{ board.subtitle | escape }}</p></div>
+      <div class="terminal-clock">{{ board.telemetry.clock | escape }} <small>:{{ board.telemetry.millis | escape }}</small></div>
     </header>
     <div class="terminal-board-row terminal-board-columns">
-      <span>Flight</span><span>Code</span><span>{{ board.place_heading | default: 'Destination' }}</span><span>{{ board.time_heading | default: 'Departing' }}</span><span>Gate</span><span>Status</span>
+      <span>Flight</span><span>Code</span><span>{{ board.place_heading | default: 'Destination' | escape }}</span><span>{{ board.time_heading | default: 'Departing' | escape }}</span><span>Gate</span><span>Status</span>
     </div>
-    {% for row in board.destinations limit: 5 %}
-      {% assign flight_number = forloop.index0 | times: 111 | plus: 1000 %}
+    {% for row in rows limit: 5 %}
       <div class="terminal-board-row">
-        <span>{{ row.flight | default: flight_number }}</span><strong class="terminal-board-code">{{ row.code }}</strong>
-        <span>{{ row.name }}</span><span class="terminal-board-time">{{ row.time }}</span>
-        <span>{{ row.gate }}</span><span>{{ row.status }}</span>
+        {% assign rg_raw = row.gate %}{% assign rg_s = rg_raw | append: '' %}{% assign rg = rg_s | strip %}
+        <span>{{ row.flight | default: '—' | escape }}</span><strong class="terminal-board-code">{{ row.code | escape }}</strong>
+        <span>{{ row.name | escape }}</span><span class="terminal-board-time">{{ row.time | escape }}</span>
+        <span>{% if rg_raw == rg_s and rg != empty %}{{ rg | escape }}{% else %}TBD{% endif %}</span><span>{{ row.status | strip | default: '—' | escape }}</span>
       </div>
     {% endfor %}
     <footer class="terminal-board-footer">
-      <span>EXT_TEMP:{{ board.telemetry.temp }}　　POS: {{ board.telemetry.coordinates }}</span>
+      <span>EXT_TEMP:{{ board.telemetry.temp | escape }}　　POS: {{ board.telemetry.coordinates | escape }}</span>
       <span class="terminal-board-indicators">
         {% assign indicators = 'PWR,COM,NAV,SYS' | split: ',' %}
         {% for indicator in indicators %}<span>{{ indicator }} <i></i></span>{% endfor %}
       </span>
     </footer>
-    <div class="terminal-board-stamp"><span>TRMNL.SYS.v1.500</span><time>{{ board.telemetry.stamp }}</time></div>
+    <div class="terminal-board-stamp"><span>TRMNL.SYS.v1.500</span><time>{{ board.telemetry.stamp | escape }}</time></div>
   </div>
 </main>
 {% when 'system_status' %}
-<main class="layout terminal-screen terminal-status">
-  <div class="terminal-status-id"><span>SYS.STATUS.v2.3</span><span>RES:800x480</span></div>
+<main class="terminal-screen terminal-status">
+  <div class="terminal-status-id"><span>SYS.STATUS.v2.3{% if status.vessel %} · {{ status.vessel | escape }}{% endif %}</span><span>RES:{{ trmnl.device.width | default: 800 | escape }}x{{ trmnl.device.height | default: 480 | escape }}</span></div>
   <header class="terminal-status-header">
     <h1><strong>SYSTEM</strong> STATUS</h1>
-    <div class="terminal-status-state{% if status.systemStatus != 'NOMINAL' %} terminal-status-state--alert{% endif %}">[{{ status.systemStatus }}]</div>
+    <div class="terminal-status-state{% if status.systemStatus != 'NOMINAL' %} terminal-status-state--alert{% endif %}">[{{ status.systemStatus | escape }}]</div>
   </header>
   <div class="terminal-status-grid">
-    {% for system in status.systems %}
+    {% for key in meter_keys %}
+      {% assign index = key | split: ':' | last | plus: 0 %}
+      {% assign system = status.systems[index] %}
       <div class="terminal-module">
-        <div class="terminal-module-name">{{ system.name }}</div>
+        <div class="terminal-module-name">{{ system.name | escape }}</div>
         <div class="terminal-module-data">
-          <p>{{ system.status }}</p>
+          <p>{{ system.status | escape }}</p>
           <div class="terminal-meter-row">
             {% render "terminal_system_meter" with system: system %}
-            <span>{{ system.value }}%</span>
+            <span>{{ system.value | escape }}%</span>
           </div>
         </div>
       </div>
     {% endfor %}
   </div>
   <div class="terminal-graphs">
-    <div><div class="terminal-graph-heading"><span>CORE TEMP{% if status.temperature_profile %} / {{ status.temperature_profile }}{% endif %}</span><span>{{ status.temperature }} K</span></div>
+    <div><div class="terminal-graph-heading"><span>CORE TEMP{% if status.temperature_profile %} / {{ status.temperature_profile | escape }}{% endif %}</span><span>{{ status.temperature | escape }} K</span></div>
       <div class="terminal-graph">
-        <svg viewBox="0 0 370 60" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points="{{ status.temperature_trace }}" fill="none" stroke="black" stroke-width="2"/>
-        </svg>
+        {% render "terminal_temperature_plot" with trace: status.temperature_trace, compact: false %}
       </div>
     </div>
-    <div><div class="terminal-graph-heading"><span>RADIATION</span><span>{{ status.dose | default: '0.42' }} mSv</span></div>
+    <div><div class="terminal-graph-heading"><span>RADIATION</span><span>{{ status.dose | default: '—' | escape }} mSv</span></div>
       <div class="terminal-graph">
         <svg viewBox="0 0 372 60" preserveAspectRatio="none" aria-hidden="true">
           {% for height in status.radiation %}
-            <rect x="{{ forloop.index0 | times: 31 }}" y="{{ 60 | minus: height }}" width="28" height="{{ height }}"/>
+            <rect x="{{ forloop.index0 | times: 31 }}" y="{{ 60 | minus: height }}" width="28" height="{{ height | plus: 0 | at_least: 0 }}"/>
           {% endfor %}
         </svg>
       </div>
@@ -185,93 +227,263 @@
   </div>
   <div class="terminal-alert-title"><span>SYSTEM ALERTS</span></div>
   {% for alert in status.alerts %}
-    <div class="terminal-alert"><span>▪ {{ alert }}</span><time>{{ status.clock }}</time></div>
+    <div class="terminal-alert"><span>▪ {{ alert | escape }}</span><time>{{ status.clock | escape }}</time></div>
   {% endfor %}
 </main>
 {% when 'mission_brief' %}
-<main class="layout terminal-screen terminal-brief">
+{% assign transfer_ok = false %}
+{% assign tr = brief.transfer %}
+{% assign tr_prof = tr.profile | strip %}{% assign tr_dv = tr.dv | strip %}
+{% assign tr_fc = tr.from_code | strip %}{% assign tr_tc = tr.to_code | strip %}
+{% assign tr_p = tr.path | strip %}
+{% if tr_prof != empty and tr_dv != empty and tr_fc != empty and tr_tc != empty and tr_p != empty %}
+  {% assign tr_head = tr_p | slice: 0, 1 %}
+  {% assign tr_parts = tr_p | slice: 1, tr_p.size | split: 'Q' %}
+  {% assign tr_path_ok = false %}
+  {% if tr_head == 'M' and tr_parts.size == 2 %}
+    {% assign tr_m = tr_parts[0] | split: ' ' %}{% assign tr_q = tr_parts[1] | split: ' ' %}
+    {% if tr_m.size == 2 and tr_q.size == 4 %}
+      {% assign tr_nums = tr_m | concat: tr_q %}
+      {% assign tr_path_ok = true %}
+      {% for n in tr_nums %}
+        {% assign nv = n | plus: 0 %}{% assign nc = nv | append: '' %}
+        {% assign mod2 = forloop.index0 | modulo: 2 %}
+        {% if mod2 == 0 %}{% assign lim = 174 %}{% else %}{% assign lim = 128 %}{% endif %}
+        {% if n != nc %}{% assign tr_path_ok = false %}{% break %}{% endif %}
+        {% if forloop.index0 != 2 and forloop.index0 != 3 %}
+          {% if nv < 0 or nv > lim %}{% assign tr_path_ok = false %}{% break %}{% endif %}
+        {% endif %}
+      {% endfor %}
+      {% if tr_path_ok %}
+        {% assign mx = tr_nums[0] | plus: tr_nums[2] | plus: tr_nums[2] | plus: tr_nums[4] %}
+        {% assign my = tr_nums[1] | plus: tr_nums[3] | plus: tr_nums[3] | plus: tr_nums[5] %}
+        {% if mx < 0 or mx > 696 or my < 0 or my > 512 %}{% assign tr_path_ok = false %}{% endif %}
+        {% if tr_nums[0] == tr_nums[4] and tr_nums[1] == tr_nums[5] %}{% assign tr_path_ok = false %}{% endif %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+  {% assign tfx_s = tr.from_x | append: '' | strip %}{% assign tfy_s = tr.from_y | append: '' | strip %}
+  {% assign ttx_s = tr.to_x | append: '' | strip %}{% assign tty_s = tr.to_y | append: '' | strip %}
+  {% assign tlx_s = tr.flip_x | append: '' | strip %}{% assign tly_s = tr.flip_y | append: '' | strip %}
+  {% assign tfx = tfx_s | plus: 0 %}{% assign tfy = tfy_s | plus: 0 %}
+  {% assign ttx = ttx_s | plus: 0 %}{% assign tty = tty_s | plus: 0 %}
+  {% assign tlx = tlx_s | plus: 0 %}{% assign tly = tly_s | plus: 0 %}
+  {% assign tfx_c = tfx | append: '' %}{% assign tfy_c = tfy | append: '' %}
+  {% assign ttx_c = ttx | append: '' %}{% assign tty_c = tty | append: '' %}
+  {% assign tlx_c = tlx | append: '' %}{% assign tly_c = tly | append: '' %}
+  {% assign tr_pts_ok = false %}
+  {% if tfx_s != empty and tfy_s != empty and ttx_s != empty and tty_s != empty and tlx_s != empty and tly_s != empty and tfx_s == tfx_c and tfy_s == tfy_c and ttx_s == ttx_c and tty_s == tty_c and tlx_s == tlx_c and tly_s == tly_c and tfx >= 0 and tfx <= 174 and tfy >= 0 and tfy <= 128 and ttx >= 0 and ttx <= 174 and tty >= 0 and tty <= 128 and tlx >= 0 and tlx <= 174 and tly >= 0 and tly <= 128 %}
+    {% if tr_path_ok and tfx_s == tr_nums[0] and tfy_s == tr_nums[1] and ttx_s == tr_nums[4] and tty_s == tr_nums[5] %}{% assign tr_pts_ok = true %}{% endif %}
+  {% endif %}
+  {% assign tr_bodies = 0 %}
+  {% for b in tr.bodies %}
+    {% assign bx_s = b.x | append: '' | strip %}{% assign by_s = b.y | append: '' | strip %}{% assign br_s = b.r | append: '' | strip %}
+    {% assign bx = bx_s | plus: 0 %}{% assign by = by_s | plus: 0 %}{% assign br = br_s | plus: 0 %}
+    {% assign bx_c = bx | append: '' %}{% assign by_c = by | append: '' %}{% assign br_c = br | append: '' %}
+    {% if bx_s != empty and by_s != empty and br_s != empty and bx_s == bx_c and by_s == by_c and br_s == br_c and bx >= 0 and bx <= 174 and by >= 0 and by <= 128 and br > 0 and br <= 64 %}{% assign tr_bodies = tr_bodies | plus: 1 %}{% endif %}
+  {% endfor %}
+  {% if tr_path_ok and tr_pts_ok and tr_bodies > 0 %}{% assign transfer_ok = true %}{% endif %}
+{% endif %}
+<main class="terminal-screen terminal-brief">
   <header class="terminal-brief-header">
-    <p>&gt; MISSION BRIEFING</p><p>&gt; {{ brief.missionCode }}</p>
-    <p>&gt; CLASSIFIED: LEVEL 3 <span class="terminal-brief-cursor"></span></p>
+    <p>&gt; MISSION BRIEFING</p><p>&gt; {{ brief.missionCode | escape }}</p>
+    <p>&gt; {{ brief.chapter | default: 'CLASSIFIED: LEVEL 3' | escape }} <span class="terminal-brief-cursor"></span></p>
   </header>
   <div class="terminal-brief-main">
     <div class="terminal-brief-details">
-      <p><span>OBJECTIVE</span>{{ brief.details.objective }}</p>
-      <p><span>DURATION</span>{{ brief.details.duration }}</p>
-      <p><span>CREW</span>{{ brief.details.crew }}</p>
-      <p><span>CARGO</span>{{ brief.details.cargo }}</p>
-      <p><span>FUEL</span>{{ brief.details.fuel }}</p>
-      <p><span>RISK</span>{{ brief.details.risk }}</p>
+      <p><span>OBJECTIVE</span>{{ brief.details.objective | escape }}</p>
+      <p><span>DURATION</span>{{ brief.details.duration | escape }}</p>
+      <p><span>CREW</span>{{ brief.details.crew | escape }}</p>
+      <p><span>CARGO</span>{{ brief.details.cargo | escape }}</p>
+      <p><span>FUEL</span>{{ brief.details.fuel | escape }}</p>
+      <p><span>RISK</span>{{ brief.details.risk | escape }}</p>
     </div>
-    {% if brief.ship.model %}
+    {% if ship %}
       <figure class="terminal-ship">
-        <svg viewBox="0 0 200 100" role="img" aria-label="{{ brief.ship.name | escape }} spacecraft, plan view">
-          <g class="terminal-ship-guides">
-            <path d="M3 9V3H9 M191 3H197V9 M197 91V97H191 M9 97H3V91"/>
-            <path d="M3 50H197 M100 3V97" stroke-dasharray="2 4"/>
-          </g>
-          <path fill="white" d="{{ brief.ship.hull | escape }}"/>
-          <path fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" d="{{ brief.ship.etch | escape }}"/>
-        </svg>
+        <div class="terminal-ship-frame">
+          {% if ship.image != blank %}
+            <img class="image image-dither terminal-ship-photo" src="{{ ship.image | escape }}" alt="{{ ship.name | default: ship.model | escape }} spacecraft" referrerpolicy="no-referrer">
+          {% endif %}
+          <svg class="terminal-ship-vector" viewBox="0 0 200 100" role="img" aria-label="{{ ship.name | default: ship.model | escape }} spacecraft, plan view">
+            <g class="terminal-ship-guides">
+              <path d="M3 9V3H9 M191 3H197V9 M197 91V97H191 M9 97H3V91"/>
+              <path d="M3 50H197 M100 3V97" stroke-dasharray="2 4"/>
+            </g>
+            <path fill="white" d="{{ ship.hull | replace: ',', ' ' | escape }}"/>
+            <path fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" d="{{ ship.etch | escape }}"/>
+          </svg>
+        </div>
         <figcaption>
-          <div><strong>{{ brief.ship.name }}</strong> <span>{{ brief.ship.model }}</span></div>
-          <div>{{ brief.ship.role }}</div>
+          <div><strong>{{ ship.name | escape }}</strong> <span>{{ ship.model | escape }}</span></div>
+          <div class="terminal-ship-meta"><span>{{ ship.role | escape }}</span>{% if ship.manufacturer %}<span>{{ ship.manufacturer | escape }}</span>{% endif %}</div>
         </figcaption>
       </figure>
     {% endif %}
   </div>
   <div class="terminal-brief-panels">
     <section class="terminal-brief-panel">
-      <h2>ORBITAL TRANSFER</h2>
-      <div class="terminal-transfer">
-        <div class="terminal-transfer-data">
-          <p>HOHMANN PROFILE</p>
-          <p>ΔV 4.2 KM/S</p>
-          <p>BURN 03:45</p>
-          <p><b>1</b> DEPART</p>
-          <p><b>2</b> INSERT</p>
+      <h2>ORBITAL TRANSFER{% if transfer_ok %} · {{ brief.transfer.from_code | escape }}→{{ brief.transfer.to_code | escape }}{% endif %}</h2>
+      {% if transfer_ok %}
+        <div class="terminal-transfer">
+          <div class="terminal-transfer-data">
+            <p>{{ brief.transfer.profile | escape }}</p>
+            {% if brief.transfer.dist_au %}<p>{{ brief.transfer.dist_au | escape }}{% if brief.transfer.accel %} · {{ brief.transfer.accel | escape }}{% endif %}</p>{% endif %}
+            <p>ΔV {{ brief.transfer.dv | escape }}</p>
+            <p><b>1</b> {{ brief.transfer.from_code | escape }}</p>
+            <p><b>2</b> {{ brief.transfer.to_code | escape }}</p>
+          </div>
+          <svg class="terminal-orbit" viewBox="0 0 174 128" role="img" aria-label="Heliocentric transfer chart from {{ brief.transfer.from_code | escape }} to {{ brief.transfer.to_code | escape }}">
+            <g fill="none" stroke="white">
+              <path d="M18 64H156 M87 4V124" stroke-dasharray="1 5" stroke-width="0.9"/>
+              {% for b in brief.transfer.bodies %}
+                {% assign bx_s = b.x | append: '' | strip %}{% assign by_s = b.y | append: '' | strip %}{% assign br_s = b.r | append: '' | strip %}
+                {% assign bx = bx_s | plus: 0 %}{% assign by = by_s | plus: 0 %}{% assign br = br_s | plus: 0 %}
+                {% assign bx_c = bx | append: '' %}{% assign by_c = by | append: '' %}{% assign br_c = br | append: '' %}
+                {% if bx_s != empty and by_s != empty and br_s != empty and bx_s == bx_c and by_s == by_c and br_s == br_c and bx >= 0 and bx <= 174 and by >= 0 and by <= 128 and br > 0 and br <= 64 %}
+                  <circle cx="87" cy="64" r="{{ br }}" stroke-dasharray="{% if b.active %}4 3{% elsif b.code == 'CER' %}1 3{% else %}1 4{% endif %}" stroke-width="{% if b.active %}1.1{% else %}0.8{% endif %}"/>
+                {% endif %}
+              {% endfor %}
+              <path d="{{ brief.transfer.path | escape }}" stroke-width="2.2"/>
+              <path d="M{{ tlx | minus: 3 }} {{ tly | minus: 3 }}l6 6m0-6l-6 6" stroke-width="1.5"/>
+            </g>
+            <g fill="white">
+              <circle cx="87" cy="64" r="3.5"/>
+              {% for b in brief.transfer.bodies %}
+                {% assign bx_s = b.x | append: '' | strip %}{% assign by_s = b.y | append: '' | strip %}{% assign br_s = b.r | append: '' | strip %}
+                {% assign bx = bx_s | plus: 0 %}{% assign by = by_s | plus: 0 %}{% assign br = br_s | plus: 0 %}
+                {% assign bx_c = bx | append: '' %}{% assign by_c = by | append: '' %}{% assign br_c = br | append: '' %}
+                {% if bx_s != empty and by_s != empty and br_s != empty and bx_s == bx_c and by_s == by_c and br_s == br_c and bx >= 0 and bx <= 174 and by >= 0 and by <= 128 and br > 0 and br <= 64 %}
+                  {% unless b.active %}<circle cx="{{ bx }}" cy="{{ by }}" r="1.8"/>{% endunless %}
+                {% endif %}
+              {% endfor %}
+              <rect x="{{ tfx | minus: 3 }}" y="{{ tfy | minus: 3 }}" width="6" height="6"/>
+              <circle cx="{{ ttx }}" cy="{{ tty }}" r="3.5"/>
+            </g>
+            <g fill="white" font-size="10">
+              <text x="{{ tfx | plus: 6 }}" y="{{ tfy | plus: 3 }}">1</text>
+              <text x="{{ ttx | plus: 6 }}" y="{{ tty | plus: 3 }}">2</text>
+            </g>
+          </svg>
         </div>
-        <svg class="terminal-orbit" viewBox="0 0 174 128" role="img" aria-label="Hohmann transfer arc from the inner orbit to the outer orbit">
-          <g fill="none" stroke="white">
-            <path d="M22 64H160 M89 0V128" stroke-dasharray="1 5"/>
-            <circle cx="89" cy="64" r="61" stroke-dasharray="3 4"/>
-            <circle cx="89" cy="64" r="28" stroke-dasharray="3 4"/>
-            <path d="M61 64A44.5 41.33 0 0 1 150 64" stroke-width="2"/>
-            <path d="M109 18 117 24 108 28" stroke-width="2"/>
-          </g>
-          <g fill="white"><circle cx="89" cy="64" r="4"/><rect x="58" y="61" width="6" height="6"/><rect x="147" y="61" width="6" height="6"/></g>
-          <g fill="white" font-size="11"><text x="49" y="77">1</text><text x="156" y="77">2</text></g>
-        </svg>
-      </div>
+      {% else %}
+        <p class="terminal-transfer-unavailable">Transfer unavailable</p>
+      {% endif %}
     </section>
     <section class="terminal-brief-panel">
-      <h2>VESSEL STATUS</h2>
+      <h2>VESSEL STATUS{% if ship.drive %} · {{ ship.drive | escape }}{% endif %}</h2>
       {% render "terminal_vessel_gauges" with brief: brief %}
       <p class="terminal-launch">LAUNCH WINDOW:　T-04:32:15</p>
     </section>
   </div>
 </main>
-{% else %}
-<div class="layout departure-pass">
+{% when 'mission_log' %}
+{% assign voice_slug = log.voice | downcase | replace: ' ', '-' %}
+<main class="terminal-screen st-log" data-voice="{{ voice_slug | escape }}">
+  <div class="st-log-frame">
+    <header class="st-log-header">
+      <div class="st-log-brand">
+        <span class="st-log-voice">{{ log.voice | escape }}</span>
+        <span class="st-log-tag">{{ log.tag | default: 'DISPATCH' | escape }}</span>
+      </div>
+      <div class="st-log-date">{{ log.date_2175 | escape }}</div>
+    </header>
+    <div class="st-log-meta">
+      <span>{{ log.source | escape }}</span>
+      <span>{{ log.location | escape }}</span>
+      {% if log.ref %}<span class="st-log-ref">{{ log.ref | escape }}</span>{% endif %}
+    </div>
+    <article class="st-log-article">
+      <h1 class="st-log-headline">{{ log.headline | escape }}</h1>
+      <p class="st-log-body">{{ log.body | escape }}</p>
+    </article>
+    <footer class="st-log-footer">
+      <span>{{ log.chapter_code | escape }}{% if log.chapter_name %} · {{ log.chapter_name | escape }}{% endif %}</span>
+      <span>{{ log.author | escape }}{% if log.ref %} · {{ log.ref | escape }}{% endif %}</span>
+    </footer>
+  </div>
+</main>
+{% when 'solar_map' %}
+<main class="terminal-screen st-solar">
+  <header class="st-solar-header">
+    <h1>SOLAR MAP // LIVE ORRERY</h1>
+    <span>{{ solar.epoch_utc | default: solar.date_2175 | escape }}</span>
+  </header>
+  <div class="st-solar-body">
+    <div class="st-solar-chart">
+      {% render "terminal_solar_chart" with solar: solar %}
+    </div>
+    <aside class="st-solar-side" aria-label="Navigation telemetry">
+      <div class="st-solar-block">
+        <span class="st-solar-kicker">ACTIVE TRACK</span>
+        <strong class="st-solar-route">{{ solar.route | escape }}</strong>
+        <p>{{ solar.vessel | escape }}</p>
+        <p>{{ solar.dist_au | escape }} · {{ solar.transit | escape }}</p>
+        <p>{{ solar.profile | escape }}</p>
+      </div>
+      {% if solar.light_times != blank and solar.light_times.size > 0 %}
+      <div class="st-solar-block">
+        <span class="st-solar-kicker">LIGHT-TIME DELAY</span>
+        {% for item in solar.light_times %}
+          <div class="st-solar-row"><span>{{ item.pair | escape }}</span><strong>{{ item.delay | escape }}</strong></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="st-solar-block st-solar-advisory{% if solar.alert != 'NONE' %} st-solar-advisory--alert{% endif %}">
+        <span class="st-solar-kicker">SECTOR ADVISORY</span>
+        <p>{{ solar.advisory | escape }}</p>
+      </div>
+    </aside>
+  </div>
+  <footer class="st-solar-footer">
+    <span>O SOL · :: BELT · ■ DEPART · (o) ARRIVE · X FLIP</span>
+    <span>{{ solar.chapter_name | escape }}</span>
+  </footer>
+</main>
+{% when 'station_plate' %}
+<main class="terminal-screen st-plate">
+  <header class="st-plate-header">
+    <div class="st-plate-id">
+      <span class="st-plate-code">{{ plate.id | escape }}</span>
+      <h1>{{ plate.title | escape }}</h1>
+    </div>
+    <div class="st-plate-right">
+      <span class="st-plate-loc">{{ plate.location | escape }}</span>
+      <span class="st-plate-status">[{{ plate.status | default: 'ARCHIVE' | escape }}]</span>
+    </div>
+  </header>
+  <div class="st-plate-viewport">
+    <img class="image image-dither st-plate-img" src="{{ plate.image | escape }}" alt="{{ plate.title | escape }}" referrerpolicy="no-referrer">
+    <span class="st-plate-tag">{{ plate.tag | default: 'ARCHIVE PLATE' | escape }}</span>
+  </div>
+  <footer class="st-plate-footer">
+    <p class="st-plate-caption" data-clamp="2">{{ plate.caption | escape }}</p>
+    <div class="st-plate-telemetry">
+      <span>{{ plate.camera | escape }}</span>
+      <span>{{ plate.date_2175 | escape }}</span>
+    </div>
+  </footer>
+</main>
+{% when 'boarding_pass' %}
+<div class="departure-pass">
   <div class="departure-ticket">
     <section class="departure-main">
       <header class="departure-header">
         <div>
           <div class="departure-brand"><span class="departure-brand-heavy">KÁRMÁN</span><span class="departure-brand-light">SPACELINES</span></div>
-          <div class="departure-micro">{{ document_type }}</div>
+          <div class="departure-micro">{{ document_type | escape }}</div>
         </div>
-        <div class="departure-header-meta">CLASS: {{ cabin_class }}</div>
+        <div class="departure-header-meta">CLASS: {{ cabin_class | escape }}</div>
       </header>
 
       <div class="departure-main-body">
         <div class="departure-content">
           <div class="departure-label">PASSENGER NAME</div>
-          <div class="departure-passenger">{{ passenger }}</div>
+          <div class="departure-passenger">{{ passenger | escape }}</div>
 
           <div class="departure-route">
             <div>
               <div class="departure-label">FROM</div>
-              <div class="departure-place">{{ origin }}</div>
+              <div class="departure-place">{{ origin | escape }}</div>
             </div>
             <div class="departure-route-mark">
               <span class="departure-route-line"></span>
@@ -279,29 +491,29 @@
             </div>
             <div>
               <div class="departure-label">TO</div>
-              <div class="departure-place">{{ destination }}</div>
+              <div class="departure-place">{{ destination | escape }}</div>
             </div>
           </div>
 
           <div class="departure-fields">
-            <div><div class="departure-label">FLIGHT</div><div class="departure-value">{{ flight }}</div></div>
-            <div><div class="departure-label">GATE</div><div class="departure-value">{{ gate }}</div></div>
-            <div><div class="departure-label">SEAT</div><div class="departure-value">{{ seat }}</div></div>
+            <div><div class="departure-label">FLIGHT</div><div class="departure-value">{{ flight | escape }}</div></div>
+            <div><div class="departure-label">GATE</div><div class="departure-value">{{ gate | escape }}</div></div>
+            <div><div class="departure-label">SEAT</div><div class="departure-value">{{ seat | escape }}</div></div>
           </div>
 
           <div class="departure-times">
-            <div><div class="departure-label">DEPARTURE</div><div class="departure-value">{{ departure }}</div></div>
-            <div><div class="departure-label">BOARDING</div><div class="departure-value">{{ boarding }}</div></div>
+            <div><div class="departure-label">DEPARTURE</div><div class="departure-value">{{ departure | escape }}</div></div>
+            <div><div class="departure-label">BOARDING</div><div class="departure-value">{{ boarding | escape }}</div></div>
           </div>
         </div>
 
         <div class="departure-barcode-block">
           <svg class="departure-barcode-svg" viewBox="0 0 560 40" aria-hidden="true">
             {% for bar in ticket.barcode_bars %}
-              <rect x="{{ bar.x }}" y="0" width="{{ bar.width }}" height="40"/>
+              <rect x="{{ bar.x | plus: 0 | at_least: 0 }}" y="0" width="{{ bar.width | plus: 0 | at_least: 0 }}" height="40"/>
             {% endfor %}
           </svg>
-          <div class="departure-barcode-text">{{ barcode }}</div>
+          <div class="departure-barcode-text">{{ barcode | escape }}</div>
         </div>
       </div>
     </section>
@@ -309,9 +521,9 @@
     <aside class="departure-stub">
       <div class="departure-stub-body">
         <span class="departure-stub-column departure-stub-column--label">BOARDING STUB</span>
-        <span class="departure-stub-column departure-stub-column--flight">{{ flight }}</span>
-        <span class="departure-stub-column departure-stub-column--gate">{{ gate }}</span>
-        <span class="departure-stub-column departure-stub-column--seat">{{ seat }}</span>
+        <span class="departure-stub-column departure-stub-column--flight">{{ flight | escape }}</span>
+        <span class="departure-stub-column departure-stub-column--gate">{{ gate | escape }}</span>
+        <span class="departure-stub-column departure-stub-column--seat">{{ seat | escape }}</span>
       </div>
       <div class="departure-stub-code">
         <svg class="departure-barcode-svg" viewBox="0 0 90 25" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="3" height="25"/><rect x="4" y="0" width="1" height="25"/><rect x="8" y="0" width="4" height="25"/><rect x="15" y="0" width="5" height="25"/><rect x="21" y="0" width="4" height="25"/><rect x="26" y="0" width="3" height="25"/><rect x="30" y="0" width="1" height="25"/><rect x="32" y="0" width="3" height="25"/><rect x="38" y="0" width="4" height="25"/><rect x="43" y="0" width="5" height="25"/><rect x="51" y="0" width="5" height="25"/><rect x="59" y="0" width="5" height="25"/><rect x="65" y="0" width="1" height="25"/><rect x="67" y="0" width="3" height="25"/><rect x="71" y="0" width="1" height="25"/><rect x="75" y="0" width="3" height="25"/><rect x="82" y="0" width="4" height="25"/><rect x="87" y="0" width="1" height="25"/><rect x="89" y="0" width="3" height="25"/></svg>
@@ -321,5 +533,7 @@
 </div>
 {% endcase %}
 <div class="terminal-portrait">
-  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, status: status, brief: brief, dock: dock, signal: signal, survey: survey, survey_depth: survey_depth %}
+  {% render "terminal_compact" with screen: screen, ticket: ticket, board: board, rows: rows, status: status, meter_keys: meter_keys, brief: brief, ship: ship, dock: dock, signal: signal, signal_marker: signal_marker, split_at: split_at, split_x: split_x, survey: survey, survey_depth: survey_depth, primary: primary, log: log, plate: plate, solar: solar, embedded: true %}
 </div>
+</div>
+{% endif %}

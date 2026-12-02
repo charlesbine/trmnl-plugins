@@ -1,20 +1,8 @@
 import { createHash } from 'node:crypto';
 import { screenNames, terminalScreens } from './screens.mjs';
+import { passengers, ports } from './world.mjs';
 
-// Boarding-pass catalog from Space Terminal's RandomMissionProvider.
-const ports = Object.entries({
-  EAR: 'EARTH', MER: 'MERCURY', VEN: 'VENUS', MAR: 'MARS',
-  JUP: 'JUPITER', SAT: 'SATURN', URA: 'URANUS', NEP: 'NEPTUNE',
-  LUN: 'LUNA', EUR: 'EUROPA', GAN: 'GANYMEDE', TIT: 'TITAN',
-  ENC: 'ENCELADUS', CAL: 'CALLISTO', PHO: 'PHOBOS',
-  ALP: 'ALPHA CENTAURI', PRO: 'PROXIMA', VEG: 'VEGA', SIR: 'SIRIUS',
-  ARC: 'ARCTURUS', POL: 'POLARIS', BET: 'BETELGEUSE',
-});
-
-const passengers = [
-  'E. KERMAN', 'A. ARMSTRONG', 'B. ALDRIN', 'C. COLLINS',
-  'V. TERESHKOVA', 'Y. GAGARIN', 'S. RIDE',
-];
+const cabinClasses = ['TRANSIT', 'SLEEPER', 'EXPLORER'];
 
 // Port of the Canvas renderer's decorative Code 128-style pattern.
 export function barcodeBars(code, width) {
@@ -50,28 +38,28 @@ export function boardingPass(date = new Date()) {
   const random = createHash('sha256').update(day).digest();
   const originIndex = random.readUInt16BE(0) % ports.length;
   const offset = 1 + random.readUInt16BE(2) % (ports.length - 1);
-  const [originCode, origin] = ports[originIndex];
-  const [destinationCode, destination] = ports[(originIndex + offset) % ports.length];
+  const originPort = ports[originIndex];
+  const destinationPort = ports[(originIndex + offset) % ports.length];
   const flightNumber = 1000 + random.readUInt16BE(4) % 9000;
   const gate = 'ABCDEFGHIJKL'[random[6] % 12] + String(1 + random[7] % 30).padStart(2, '0');
   const seat = String(1 + random[8] % 30) + 'ABCDEF'[random[9] % 6];
   const departure = 360 + random.readUInt16BE(10) % 1020;
-  const barcode = `${originCode}${destinationCode}${flightNumber}${seat}`;
+  const barcode = `${originPort.code}${destinationPort.code}${flightNumber}${seat}`;
 
   return {
     carrier: 'KÁRMÁN SPACELINES',
     document_type: 'BOARDING PASS',
     passenger: passengers[random[12] % passengers.length],
-    origin,
-    origin_code: originCode,
-    destination,
-    destination_code: destinationCode,
+    origin: originPort.name,
+    origin_code: originPort.code,
+    destination: destinationPort.name,
+    destination_code: destinationPort.code,
     flight: `KS${flightNumber}`,
     gate,
     seat,
     departure: clock(departure),
     boarding: clock(departure - 30),
-    cabin_class: 'EXPLORER',
+    cabin_class: cabinClasses[random[13] % cabinClasses.length],
     barcode,
     barcode_bars: barcodeBars(barcode, 560),
   };

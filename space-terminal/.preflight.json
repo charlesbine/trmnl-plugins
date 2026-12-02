@@ -1,7 +1,7 @@
 {
   "default_preview": {
-    "now": "2026-11-18T00:00:00Z",
-    "expect_text": "DUNE BASINS"
+    "now": "2026-11-22T00:00:00Z",
+    "expect_text": "SOLAR MAP"
   },
   "scenarios": {
     "boarding_pass": {
@@ -30,7 +30,7 @@
       "custom_fields": {
         "terminal_screen": "mission_brief"
       },
-      "expect_text": "OPERATION STARDUST"
+      "expect_text": "OP-ICEWATCH"
     },
     "docking_clearance": {
       "now": "2026-11-16T00:00:00Z",
@@ -39,6 +39,27 @@
       },
       "expect_text": "HOLD FOR TRAFFIC"
     },
+    "docking_surface": {
+      "now": "2026-11-15T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "docking_clearance"
+      },
+      "expect_text": "TYCHO PORT"
+    },
+    "docking_carrier": {
+      "now": "2026-11-13T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "docking_clearance"
+      },
+      "expect_text": "CARRIER ARGUS"
+    },
+    "docking_ring": {
+      "now": "2026-11-17T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "docking_clearance"
+      },
+      "expect_text": "KÁRMÁN HIGHPORT"
+    },
     "signal_intercept": {
       "now": "2026-11-18T00:00:00Z",
       "custom_fields": {
@@ -46,12 +67,54 @@
       },
       "expect_text": "DISTRESS BEACON"
     },
+    "signal_at_split": {
+      "now": "2027-02-13T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "signal_intercept"
+      },
+      "expect_text": "KUIPER RELAY 04"
+    },
     "surface_survey": {
       "now": "2026-11-13T00:00:00Z",
       "custom_fields": {
         "terminal_screen": "surface_survey"
       },
       "expect_text": "CROSS DUNES"
+    },
+    "mission_log": {
+      "now": "2026-11-15T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "mission_log"
+      },
+      "expect_text": "SOLAR WIRE"
+    },
+    "mission_log_fleet": {
+      "now": "2026-11-13T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "mission_log"
+      },
+      "expect_text": "FLEET COMMS"
+    },
+    "mission_log_vidmail": {
+      "now": "2026-11-21T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "mission_log"
+      },
+      "expect_text": "VIDMAIL"
+    },
+    "station_plate": {
+      "now": "2026-11-14T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "station_plate"
+      },
+      "expect_text": "ORBITAL SLIPWAY 02"
+    },
+    "solar_map": {
+      "now": "2026-11-13T00:00:00Z",
+      "custom_fields": {
+        "terminal_screen": "solar_map"
+      },
+      "expect_text": "SOLAR MAP"
     }
   }
 }

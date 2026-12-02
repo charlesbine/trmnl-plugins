@@ -1,17 +1,24 @@
 import { surveyTerrain } from './terrain.mjs';
 
 const worlds = [
-  { name: 'EUROPA', port: 'EUROPA LANDING', relief: 240 },
-  { name: 'LUNA', port: 'LUNA CITY', relief: 620 },
-  { name: 'MARS', port: 'MARS COLONY', relief: 480 },
-  { name: 'TITAN', port: 'TITAN RESEARCH', relief: 160 },
+  { name: 'EUROPA', port: 'CONAMARA · EUROPA', relief: 240 },
+  { name: 'LUNA', port: 'TYCHO PORT · LUNA', relief: 620 },
+  { name: 'MARS', port: 'MARINERIS · MARS', relief: 480 },
+  { name: 'TITAN', port: 'HUYGENS · TITAN', relief: 160 },
 ];
-const berthSlots = [1, 2, 4, 5, 7, 8, 10, 11];
+// Slot 0 is north. Surface pads use southern approaches, cycler collars open
+// forward-port/starboard, and carrier hangars open directly to port and starboard.
+const surfaceSlots = [5, 7];
+const orbitalStops = [
+  { facility: 'HIGHPORT', destination: 'KÁRMÁN HIGHPORT', kind: 'ring', mode: 'MAG-CLAMP', slots: [1, 2, 4, 5, 7, 8, 10, 11] },
+  { facility: 'CYCLER MERIDIAN', destination: 'CYCLER MERIDIAN', kind: 'cycler', mode: 'SPIN MATCH', slots: [1, 11] },
+  { facility: 'CARRIER ARGUS', destination: 'CARRIER ARGUS', kind: 'carrier', mode: 'BAY LOCK', slots: [3, 9] },
+];
 const receivers = [
-  { kind: 'BURST', frequency: '1420.406', sources: ['UNKNOWN', 'DEEP FIELD', 'NIGHT RELAY'] },
-  { kind: 'PULSE TRAIN', frequency: '1665.402', sources: ['RELAY 04', 'PULSAR PSR-19', 'KEPLER ARRAY'] },
-  { kind: 'CHIRP', frequency: '1612.231', sources: ['TITAN RADAR', 'ICE SHELF PROBE', 'LUNA TELEMETRY'] },
-  { kind: 'CARRIER', frequency: '1720.530', sources: ['KÁRMÁN BEACON', 'PORT CONTROL', 'EUROPA UPLINK'] },
+  { kind: 'BURST', frequency: '1420.406', sources: ['HELIOS-2 CARRIER', 'KUIPER RELAY 04', 'DEEP FIELD 241°'] },
+  { kind: 'PULSE TRAIN', frequency: '1665.402', sources: ['KUIPER RELAY 04', 'PULSAR PSR-19', 'HUYGENS ARRAY'] },
+  { kind: 'CHIRP', frequency: '1612.231', sources: ['HUYGENS RADAR', 'CONAMARA DRILL', 'TYCHO MASS-DRIVER'] },
+  { kind: 'CARRIER', frequency: '1720.530', sources: ['KÁRMÁN BEACON', 'THARSIS ELINT', 'OCCATOR TRAFFIC'] },
   { kind: 'QUIET SCAN', frequency: '1424.200', sources: ['NO SOURCE', 'BACKGROUND'] },
   { kind: 'DISTRESS', frequency: '121.500', sources: ['DISTRESS BEACON'], distress: true },
 ];
@@ -58,7 +65,10 @@ function signalTrace(bytes, marker, kind) {
 
 export function expansionScreens(bytes, ship, worldIndex) {
   const world = worlds[worldIndex];
-  const slot = berthSlots[bytes[3] % berthSlots.length];
+  // Half the approaches terminate on the survey world, half at orbital facilities.
+  const stop = orbitalStops[bytes[30] % 6];
+  const slots = stop?.slots ?? surfaceSlots;
+  const slot = slots[bytes[3] % slots.length];
   const marker = 208 + bytes[7] % 89;
   const receiver = receivers[bytes[6] % receivers.length];
   const repeat = 18 + bytes[8] % 77;
@@ -67,15 +77,23 @@ export function expansionScreens(bytes, ship, worldIndex) {
   const siteB = bytes[16] % 3 === 0 ? { x: 368 + bytes[17] % 67, y: 132 + bytes[18] % 77 } : null;
   const relief = world.relief + (bytes[11] % 9 - 4) * 10;
 
+  const kind = stop ? stop.kind : 'surface';
+  const padLetter = kind === 'surface' ? (slot < 6 ? 'A' : 'B') : 'ABCD'[bytes[4] % 4];
+
   return {
     docking_clearance: {
-      berth: `${'ABCD'[bytes[4] % 4]}-${pad(slot + 1)}`,
-      destination: world.port,
+      berth: `${padLetter}-${pad(slot + 1)}`,
+      destination: stop ? stop.destination : world.port,
+      kind,
+      ...(stop && { facility: stop.facility }),
       clearance: bytes[5] % 7 === 0 ? 'HOLD FOR TRAFFIC' : 'CLEARED FOR APPROACH',
       vessel: ship.model,
       side: slot < 6 ? 'STARBOARD SIDE' : 'PORT SIDE',
       bearing: String(slot * 30).padStart(3, '0') + '°',
       berth_angle: slot * 30,
+      range_km: `${(0.6 + (bytes[2] % 24) * 0.1).toFixed(1)} KM`,
+      closing: `${(0.2 + (bytes[1] % 9) * 0.1).toFixed(1)} M/S`,
+      dock_mode: stop ? stop.mode : 'PAD DESCENT',
     },
     signal_intercept: {
       frequency: receiver.frequency,

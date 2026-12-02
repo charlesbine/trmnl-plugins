@@ -1,109 +1,70 @@
 # Space Terminal
 
-A fictional spaceport on TRMNL e-paper. Check your gate, scan a moon, or tune
-into a distress beacon. Pick one of seven screens in the Private Plugin
-settings, or choose **Daily Rotation** to cycle through them by UTC date.
+A grounded 2175 Solar System spaceport terminal on TRMNL e-paper (**The Kármán Network**). Track live planetary ephemerides, check your gate, scan a moon, read daily dispatches from across the Solar System, inspect monochrome fleet dossiers, or cycle through 41 archival station plates. Pick one of ten screens in the Private Plugin settings, or choose **Daily Rotation** to cycle through them by UTC date.
 
-![Surface Survey of Luna showing two impact craters, shaded rims, and two marked survey sites](docs/screenshots/surface-survey-twin-impacts.png)
+![Station Plate on TRMNL X showing Valhalla Drydock Orbital Slipway 02 above Callisto](docs/screenshots/station-plate-x-landscape.png)
 
-**Surface Survey.** Explore twelve landform families across Europa, Luna, Mars,
-and Titan. Contours show elevation, and shaded slopes and site markers help
-read the terrain.
+**Station Plate.** Cycles across 41 curated high-contrast monochrome photographs — 16 orbital & planetary exteriors plus 25 interior vistas and slice-of-life plates from Earth LEO, Luna, Mars, Mercury, Venus, Ceres, Pallas, Europa, Ganymede, Callisto, Enceladus, Titan, and 42 AU — served on demand from GitHub Raw and dithered cleanly for 1-bit (with a selective black-floor LUT that keeps space voids solid black) and 4-bit e-ink.
 
-## The other six screens
+## All ten screens
 
 | | |
 | --- | --- |
-| ![Mission brief with the Nursery spacecraft, orbital transfer diagram, and vessel gauges](docs/screenshots/mission-brief.png) | ![Signal Intercept showing an SOS distress beacon at 121.500 MHz](docs/screenshots/signal-intercept.png) |
-| **Mission Brief.** Twelve ship silhouettes cycle through seeded missions with changing fuel, oxygen, power, and hull readings. | **Signal Intercept.** Six procedural waveforms include chirps, pulse trains, quiet scans, and an SOS distress beacon. |
-| ![Docking clearance with a traffic hold and a station approach diagram](docs/screenshots/docking-clearance.png) | ![Boarding Pass with the route from Enceladus to Alpha Centauri, gate, seat, and a barcode](docs/screenshots/boarding-pass.png) |
-| **Docking Clearance.** Get a berth and approach bearing for the day's ship. The station diagram highlights the assigned sector. | **Boarding Pass.** The day's passenger, route, gate, seat, and decorative barcode come from the date seed. Boarding starts 30 minutes before departure. |
-| ![Transfer board with times, gates, and connection statuses](docs/screenshots/departure-board.png) | ![Critical system status with six meters and two telemetry charts](docs/screenshots/system-status.png) |
-| **Departure Board.** Switches among departures, arrivals, and transfers, each with its own status vocabulary. | **System Status.** Six subsystem meters, three operating states, and six temperature trends. |
+| ![Solar Map on TRMNL X showing 2175 planetary positions, active flip-and-burn track, light-time delays, and Saturn exclusion advisory](docs/screenshots/solar-map-x-landscape.png) | ![Mission brief with the Lantern orbital ferry, live heliocentric transfer starmap, and vessel gauges](docs/screenshots/mission-brief.png) |
+| **Solar Map.** Full-page real-time heliocentric orrery solving JPL Standish J2000 Keplerian elements at the exact UTC display timestamp for all eight planets plus Ceres (`MER`–`NEP`, `CER`, asteroid belt, and Relay `R04`), overlaid with the active flip-and-burn track, real Euclidean light-time delays, and chapter advisories. | **Mission Brief.** Twelve fleet classes across four 2175 shipyards (*Tharsis Dynamics*, *Kármán Heavy*, *Ceres Beltworks*, *Valhalla Marine*) with monochrome vessel plates, vector silhouette fallback, live real-time heliocentric transfer starmap, and vessel gauges. |
+| ![Mission Log showing an inverted dark-mode Fleet Comms sitrep from MNS-44 Halberd](docs/screenshots/mission-log-fleet.png) | ![Station Plate on OG 1-bit e-paper showing Valhalla Orbital Slipway 02](docs/screenshots/station-plate.png) |
+| **Mission Log.** Thirty handcrafted dispatches in five distinct visual styles (*Solar Wire* broadsheet, *Fleet Comms* dark-mode military flash, *Array Record* observatory index, *Vidmail* boxed light-delay envelope, *Vessel Log* hull-stamped logbook) synchronized to a 6-chapter, 42-day story cycle. | **Station Plate.** Full-frame archival monochrome photography with plate ID, telemetry caption, and status indicator across all 41 station exteriors and interior vistas. |
+| ![Surface Survey of Titan showing contour lines, graticule crosshairs, elevation slice profile, and marked survey sites](docs/screenshots/surface-survey.png) | ![Docking Clearance with crisp facility-matched vector schematic for Cycler Meridian](docs/screenshots/docking-clearance.png) |
+| **Surface Survey.** Twelve procedural landform families across Europa, Luna, Mars, and Titan with marching-squares contours, survey graticule, shaded slopes, live elevation slice profile, and marked landing sites. | **Docking Clearance.** Four facility-matched vector schematics (spin-ring Highport, counter-rotating Cycler drums, flat-top Carrier deck bays, and twin octagonal planetary landing pads) with approach telemetry, bearing, and inverted traffic-hold badges. |
+| ![Signal Intercept showing an SOS distress beacon at 121.500 MHz](docs/screenshots/signal-intercept.png) | ![Boarding Pass with route from Galileo Domes to Conamara Station, gate, seat, and barcode](docs/screenshots/boarding-pass.png) |
+| **Signal Intercept.** Six procedural waveforms including 1420.406 MHz bursts, pulse trains, chirps, quiet scans, and an SOS distress beacon. | **Boarding Pass.** Daily passenger, 16-port Solar System route, cabin class, gate, seat, and decorative barcode seeded from the UTC date. Boarding opens 30 minutes before departure. |
+| ![Transfer board with times, gates, and connection statuses across the Kármán Network](docs/screenshots/departure-board.png) | ![Critical system status for KS-0412 Lantern with six meters and two telemetry charts](docs/screenshots/system-status.png) |
+| **Departure Board.** Switches among departures, arrivals, and transfers across the Kármán Network with chapter-aware traffic notices. | **System Status.** Vessel-attributed telemetry with six subsystem meters, three operating states, six core temperature trends, and radiation bars. |
 
 ## Full screen and mashups
 
-The seven presets support full screen, horizontal half, vertical half, and
-quadrant. Wide slots set readouts beside diagrams. Tall slots stack them.
-The narrowest signal layouts split the waveform into two successive views, and
-tall survey layouts rotate the contour map to keep the sites in view. The map
-fills its panel in every slot.
+All ten presets support full screen, horizontal half, vertical half, and quadrant in both landscape and portrait orientations on OG (800 × 480, 1-bit) and TRMNL X (1872 × 1404, 4-bit). Wide slots set readouts beside diagrams; tall slots stack them and expand `Mission Log` to full dispatch copy in portrait full-screen and larger vertical slots (`≥ 560px` tall), while tighter mashup slots display a clamped excerpt so copy never clips. The narrowest signal layouts split the waveform into two successive views, and tall survey panels rotate the contour map to keep both sites in view. If the selected preset has missing or invalid primary data, all four layouts fall back to "Terminal data unavailable."
 
-| TRMNL X full screen, portrait | TRMNL X quadrant, landscape |
-| --- | --- |
-| ![Surface Survey filling a TRMNL X portrait screen](docs/screenshots/surface-survey-x-portrait.png) | ![Docking Clearance quadrant with berth A-02 and a station diagram](docs/screenshots/docking-clearance-x-quadrant.png) |
-| **Horizontal half, landscape** | **Vertical half, landscape** |
-| ![Boarding Pass across a wide TRMNL X half slot](docs/screenshots/boarding-pass-x-half-horizontal.png) | ![Mission Brief in a tall TRMNL X half slot](docs/screenshots/mission-brief-x-half-vertical.png) |
-
-These are local renders. The first seven previews are 800 × 480. The full-screen X landscape layout fits the original 5:3 artwork
-inside the panel. Survey maps use black stippling for shaded slopes on 1-bit
-displays and up to two gray relief tones on displays that support them. The
-daily seed varies the orientation, size, and shape of the terrain within each
-landform family. Contour spacing follows the total elevation range.
+![Operation Icewatch on TRMNL X, with the Lantern lifting-body ferry above the live heliocentric transfer and vessel status panels](docs/screenshots/mission-brief-x-landscape.png)
 
 ## How it works
 
-1. A [Node.js transform](serverless.mjs) runs inside TRMNL and generates
-   the selected screen. The UTC date seeds the artwork and readings, so they
-   stay consistent throughout the day. Telemetry timestamps track the refresh.
-2. TRMNL merges the JSON into [Liquid templates](src/full.liquid). Shared CSS
-   handles layout and Departure Mono typography. SVG draws the diagrams from
-   the feed's geometry. [The terrain generator](terrain.mjs) uses marching
-   squares to trace contour lines through a seeded heightfield.
-3. TRMNL renders the composed screen to a bitmap and delivers it to the device.
-
-The layouts use [Departure Mono](https://github.com/rektdeckard/departure-mono)
-by Helena Zhang, distributed under the SIL Open Font License.
+1. A [Node.js transform](serverless.mjs) runs inside TRMNL (using `strategy: static` with `static_data: '{}'` and `serverless_language: node`, which invokes `src/transform.js` locally without external HTTP polling) and generates the selected screen from the UTC date, sharing a unified 2175 Solar System canon ([world.mjs](world.mjs), [fleet.mjs](fleet.mjs), [ephemeris.mjs](ephemeris.mjs), [screens.mjs](screens.mjs), [expansion.mjs](expansion.mjs), [terrain.mjs](terrain.mjs)).
+2. TRMNL merges the JSON into [Liquid templates](src/full.liquid) and [shared markup](src/shared.liquid). Shared CSS handles container-query layouts and [Departure Mono](https://github.com/rektdeckard/departure-mono) typography (by Helena Zhang, SIL Open Font License).
+3. Monochrome station and vessel plates live under [artwork/](artwork/) (see [artwork/PROMPTS.md](artwork/PROMPTS.md) for the generation pipeline and prompts, and [artwork/roster.html](artwork/roster.html) for the interactive visual browser) and load on demand via GitHub Raw with graceful vector/SVG offline fallbacks.
 
 ## Hosted setup
 
-1. From the plugin directory, package the layouts, settings and Node bundle.
+1. From the plugin directory, package the layouts, settings, and Node bundle:
 
    ```sh
    mkdir -p _build
    (cd src && zip ../_build/space-terminal.zip settings.yml *.liquid transform.js)
    ```
 
-2. In TRMNL, choose **Private Plugins → Import new** and select the ZIP.
+2. In TRMNL, choose **Private Plugins → Import new** and select `_build/space-terminal.zip`.
    [TRMNL import instructions](https://help.trmnl.com/en/articles/10542599-importing-and-exporting-private-plugins)
-3. By default, **Daily Rotation** shows a different preset each UTC day. To stick with
-   one preset, choose it under **Screen**. TRMNL uses a 60-minute refresh
-   interval. You can add the [plugin icon](docs/icon.png) from the settings page.
-
-The Static strategy and Serverless Node runtime generate the data on TRMNL.
-Setup requires no API key or separate JSON server.
+3. By default, **Daily Rotation** shows a different preset each UTC day across all 10 screens. To pin a single screen, choose it under **Screen**.
 
 ## Local development
 
-From the parent `trmnl-plugins` workspace, run:
+From the `public-modules/` directory (or parent workspace):
 
 ```sh
-node --test space-terminal/tests/generator_test.js
 just lint space-terminal
+just test space-terminal
 just build space-terminal
 ```
 
-After editing the generator, rebuild the single file used by TRMNL from the
-plugin directory. Keep it with the source so the CLI and CI can test it directly.
+After editing any `.mjs` generator files, rebuild `src/transform.js` from the plugin directory:
 
 ```sh
 npx --yes esbuild@0.28.2 serverless.mjs --bundle --platform=node --target=node20 \
-  --format=iife --global-name=spaceTerminal \
+  --format=iife --minify --global-name=spaceTerminal \
   '--footer:js=function run(input) { return spaceTerminal.run(input); }' \
   --outfile=src/transform.js
 ```
 
-Build output goes to `space-terminal/_build/`.
-For a different resolution, pass dimensions to the renderer:
-
-```sh
-./bin/plugin space-terminal build --png --width 1872 --height 1404
-```
-
-Run `just preflight space-terminal --checks-only` to render the checked-in
-[test scenarios](.preflight.json) in the workspace device matrix. Each fixes the
-clock and selects a preset so it exercises the shipped transform. The command prints
-the path to its HTML report. Use `just preflight space-terminal` for the full
-source and screenshot review.
+Run `just preflight space-terminal --checks-only` from the workspace root to render the checked-in [test scenarios](.preflight.json) across the workspace device matrix.
 
 The module is available under the [MIT license](LICENSE).
