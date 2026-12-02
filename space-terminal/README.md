@@ -25,6 +25,10 @@ A grounded 2175 Solar System spaceport terminal on TRMNL e-paper (**The Kármán
 
 All ten presets support full screen, horizontal half, vertical half, and quadrant in both landscape and portrait orientations on OG (800 × 480, 1-bit) and TRMNL X (1872 × 1404, 4-bit). Wide slots set readouts beside diagrams; tall slots stack them and expand `Mission Log` to full dispatch copy in portrait full-screen and larger vertical slots (`≥ 560px` tall), while tighter mashup slots display a clamped excerpt so copy never clips. The narrowest signal layouts split the waveform into two successive views, and tall survey panels rotate the contour map to keep both sites in view. If the selected preset has missing or invalid primary data, all four layouts fall back to "Terminal data unavailable."
 
+In full-screen landscape, System Status stacks the core temperature and radiation
+charts at full width on X. OG shows the two charts side by side. A missing
+trend displays “Trend unavailable” alongside the current sensor reading.
+
 ![Operation Icewatch on TRMNL X, with the Lantern lifting-body ferry above the live heliocentric transfer and vessel status panels](docs/screenshots/mission-brief-x-landscape.png)
 
 ## How it works

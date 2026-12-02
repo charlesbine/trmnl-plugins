@@ -1527,6 +1527,9 @@ grid-template-rows:auto auto repeat(5,1fr) 44px;
 .st-log-body{font-size:2.35cqw;line-height:1.62}
 }
 @container terminal-display (1/1 < aspect-ratio <= 4/3){
+.terminal-status-grid{flex:1}
+.terminal-graphs{min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.terminal-graph{min-height:0}
 .st-survey-plate{grid-template:1fr auto 1fr / minmax(0,1fr)}
 .st-survey-chart{display:contents}
 .st-survey-head,.st-survey-notes{

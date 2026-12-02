@@ -217,11 +217,19 @@
     </div>
     <div><div class="terminal-graph-heading"><span>RADIATION</span><span>{{ status.dose | default: '—' | escape }} mSv</span></div>
       <div class="terminal-graph">
-        <svg viewBox="0 0 372 60" preserveAspectRatio="none" aria-hidden="true">
-          {% for height in status.radiation %}
-            <rect x="{{ forloop.index0 | times: 31 }}" y="{{ 60 | minus: height }}" width="28" height="{{ height | plus: 0 | at_least: 0 }}"/>
-          {% endfor %}
-        </svg>
+        {% capture bars %}{% for sample in status.radiation limit: 12 %}
+          {% assign token = sample | append: '' | strip %}
+          {% assign height = token | plus: 0 %}{% assign canonical = height | append: '' %}
+          {% if token == canonical and height >= 0 and height <= 60 %}
+            <rect x="{{ forloop.index0 | times: 31 }}" y="{{ 60 | minus: height }}" width="28" height="{{ height }}"/>
+          {% endif %}
+        {% endfor %}{% endcapture %}
+        {% assign bars = bars | strip %}
+        {% if bars != empty %}
+          <svg viewBox="0 0 372 60" preserveAspectRatio="none" role="img" aria-label="Radiation trend">{{ bars }}</svg>
+        {% else %}
+          <span>Trend unavailable</span>
+        {% endif %}
       </div>
     </div>
   </div>
