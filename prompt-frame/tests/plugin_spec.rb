@@ -10,6 +10,8 @@ RSpec.describe "AI Prompt Frame" do
   let(:custom_fields) { { api_key: "test-key", city: "Brooklyn, NY" } }
   let(:variables) { { trmnl: { user: { utc_offset: -18_000, time_zone_iana: "America/New_York" } } } }
 
+  it_behaves_like 'a publishable recipe'
+
   def fixture(name)
     JSON.parse(File.read(File.join(__dir__, "fixtures", "#{name}.json")))
   end

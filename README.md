@@ -52,8 +52,11 @@ Each module README also shows an alternate theme or setting.
 Install [Docker](https://docs.docker.com/get-docker/) and optionally
 [just](https://github.com/casey/just). The runtime, renderer, linter and browser
 test engine come from the official `trmnl/trmnlp` image.
-The `just` commands and CI pin the image digest used for validation. Set
-`TRMNLP_IMAGE` to try another official release before updating that pin.
+The `just` commands and CI read the same image digest from
+[`.github/trmnlp/Dockerfile`](.github/trmnlp/Dockerfile). Dependabot checks
+TRMNL's `latest` tag daily at 06:23 UTC and opens a pull request when the digest
+changes. The plugin suites run on the proposed image before merge.
+Set `TRMNLP_IMAGE` to try another release locally.
 
 From the repository root:
 
@@ -69,19 +72,31 @@ http://localhost:4567. Builds appear in the module's ignored `_build/` folder.
 Tests mock remote feeds and write a screenshot report to its ignored `report/`
 folder. No TRMNL account or API key is required for linting or mocked tests.
 
+Every module runs the official `a publishable recipe` examples in the pinned
+TRMNLP image. To run just those examples, use `just publishability openrouter-drops`
+(requires `jq`) and open `openrouter-drops/_build/publishability/index.html`.
+See the [TRMNLP testing guide](https://github.com/usetrmnl/trmnlp/blob/main/docs/testing.md#publishable-recipe).
+
+For a private plugin you own that is unsubmitted or unlisted, choose
+**Publish plugin → Ask trmy**. TRMNL reviews the hosted version and emails
+you a link to its screenshot findings. See
+[TRMNL’s review instructions](https://help.trmnl.com/en/articles/17698472-get-a-trmy-review-before-you-submit-a-recipe).
+
 Without `just`, run the official CLI directly:
 
 ```sh
+image=$(awk '/^FROM / { print $2 }' .github/trmnlp/Dockerfile)
 cd openrouter-drops
-docker run --rm -v "$PWD:/plugin" trmnl/trmnlp lint
-docker run --rm -v "$PWD:/plugin" trmnl/trmnlp test --report report
-docker run --rm -v "$PWD:/plugin" trmnl/trmnlp build --png
+docker run --rm -v "$PWD:/plugin" "$image" lint
+docker run --rm -v "$PWD:/plugin" "$image" test --report report
+docker run --rm -v "$PWD:/plugin" "$image" build --png
 ```
 
 ## Contributions and releases
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, screenshots and pull requests.
-CI checks each module in the table. It does not deploy or carry account credentials.
+CI discovers modules from `*/src/settings.yml` and requires a passing official
+recipe example in each browser report. It runs without account credentials.
 Merging a pull request does not change a hosted recipe; releases are imported
 and verified separately by the maintainer.
 

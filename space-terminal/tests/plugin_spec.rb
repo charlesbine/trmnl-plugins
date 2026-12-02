@@ -3,6 +3,9 @@
 require 'json'
 
 RSpec.describe 'Space Terminal' do
+  let(:now) { Time.utc(2026, 11, 22) }
+  it_behaves_like 'a publishable recipe'
+
   config = JSON.parse(File.read('.preflight.json'))
   scenarios = config.fetch('scenarios')
   slots = %w[full half_horizontal half_vertical quadrant]
