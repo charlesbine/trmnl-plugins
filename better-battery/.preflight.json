@@ -1,0 +1,12 @@
+{
+  "scenarios": {
+    "charged": {
+      "variables": {"trmnl": {"device": {"percent_charged": 85}}},
+      "expect_text": "85%"
+    },
+    "missing": {
+      "variables": {"trmnl": {"device": {"percent_charged": null}}},
+      "expect_text": "No battery data"
+    }
+  }
+}

@@ -4,6 +4,32 @@ RSpec.describe 'Better Battery' do
   let(:variables) { { trmnl: { device: { percent_charged: 85 } } } }
   it_behaves_like 'a publishable recipe'
 
+  it 'fits the gauge above the title bar on a Kindle landscape horizontal half' do
+    screen = trmnl.render(view: 'half_horizontal', device: 'amazon_kindle_2024', variables:)
+    expect(screen).to have_text('85%').and(have_no_overflow).and(have_no_overlapping_text)
+    expect(screen.box('.layout svg').bottom).to be <= screen.box('.title_bar').top
+  end
+
+  { 'unknown' => 'No battery data', '12.5%' => 'No battery data', '0' => '0%', ' 085.5 ' => '86%' }.each do |charge, text|
+    it "handles a charge reading of #{charge.inspect}" do
+      screen = trmnl.render(view: 'full', variables: { trmnl: { device: { percent_charged: charge } } })
+      expect(screen).to have_text(text)
+    end
+  end
+
+  %w[full half_horizontal half_vertical quadrant].product(%i[landscape portrait]).each do |view, orientation|
+    it "keeps the charge legible on X in #{orientation} #{view}" do
+      screen = trmnl.render(view:, orientation:, device: 'v2', variables:)
+      expect(screen).to have_text('85%')
+      sizes = screen.evaluate("['.layout .value', '.layout .label'].map(s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize))")
+      expect(sizes.first).to be >= (view == 'full' ? 74 : 58)
+      expect(sizes.last).to be >= 21
+      if %w[half_vertical quadrant].include?(view)
+        expect(screen.box('.layout svg').width / screen.box('.layout').width).to be >= 0.65
+      end
+    end
+  end
+
   displays = [
     { device: 'og_png' }, { device: 'og_png', orientation: :portrait },
     { device: 'og_plus' }, { device: 'og_plus', orientation: :portrait },

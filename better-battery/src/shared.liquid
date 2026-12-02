@@ -1,6 +1,13 @@
-{% assign battery_available = true %}
-{% if trmnl.device.percent_charged == blank %}{% assign battery_available = false %}{% endif %}
-{% assign battery_pct = trmnl.device.percent_charged | default: 0 | plus: 0 | round: 0 %}
+{% assign charge = trmnl.device.percent_charged | append: "" | strip %}
+{% assign digits = charge %}
+{% assign sign = charge | slice: 0 %}
+{% if sign == "-" or sign == "+" %}{% assign digits = digits | remove_first: sign %}{% endif %}
+{% assign digits = digits | remove_first: "." %}
+{% assign remainder = digits %}
+{% for digit in (0..9) %}{% assign remainder = remainder | remove: digit %}{% endfor %}
+{% assign battery_available = false %}
+{% if digits != empty and remainder == empty %}{% assign battery_available = true %}{% endif %}
+{% assign battery_pct = charge | plus: 0 | round: 0 %}
 {% if battery_pct < 0 %}{% assign battery_pct = 0 %}{% endif %}
 {% if battery_pct > 100 %}{% assign battery_pct = 100 %}{% endif %}
 {% assign show_percentage = true %}
