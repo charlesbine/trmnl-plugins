@@ -27,9 +27,10 @@ Choose a benchmark or rotate a capability-diverse group each UTC day. Prices
 are source-reported USD per million input/output tokens. Scores are the
 source's reported results, not an overall model recommendation.
 
-The full-screen table fits the number of rankings to the panel height. Narrow
-layouts show model, score, and context. Wider layouts also show organization,
-release date, and token prices.
+All four tables fit the number of rankings to the available panel height. Narrow
+layouts prioritize model and score, adding context where it fits. Wider layouts also show organization,
+release date, and token prices. Names use the available column width. A benchmark
+without numeric scores and an unavailable feed each show a distinct message.
 
 This folder starts from the published leaderboard exported on November 6,
 2026. It keeps that product rather than the separate experimental decision

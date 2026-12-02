@@ -1,0 +1,19 @@
+{
+  "scenarios": {
+    "ranked": {
+      "custom_fields": {"leaderboard": "gpqa_score"},
+      "mocks": {"https://api.zeroeval.com/leaderboard/models/full?justCanonicals=true": {"json_file": "tests/fixtures/models.json"}},
+      "expect_text": "GPT-6 Astra"
+    },
+    "empty": {
+      "mocks": {"https://api.zeroeval.com/leaderboard/models/full?justCanonicals=true": {"json": []}},
+      "expect_text": "No scores reported"
+    },
+    "single-long-name": {
+      "mocks": {"https://api.zeroeval.com/leaderboard/models/full?justCanonicals=true": {"json": [
+        {"name": "Long model name with a release suffix", "organization": "Example", "gpqa_score": 0.8}
+      ]}},
+      "expect_text": "Long model name"
+    }
+  }
+}

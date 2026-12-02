@@ -27,11 +27,16 @@ RSpec.describe 'Space Terminal' do
           .and(have_no_problems).and(have_no_overflow).and(have_no_overlapping_text)
         if device == 'v2' && orientation == 'landscape' && view == 'full'
           view_box = screen.box('.view--full')
-          artwork = screen.box('.view--full > .layout')
+          artwork = screen.box('.terminal-full > :is(.terminal-screen, .departure-pass)')
           %i[left top right bottom].each do |edge|
             expect(artwork.public_send(edge)).to be_within(1).of(view_box.public_send(edge))
           end
           case preset
+          when 'boarding_pass'
+            expect(screen.box('.departure-times').bottom - view_box.top).to be > view_box.height * 0.78
+          when 'departure_board'
+            last_flight = screen.box('.terminal-board-row:has(+ .terminal-board-footer) .terminal-board-code')
+            expect(last_flight.bottom - view_box.top).to be > view_box.height * 0.80
           when 'mission_brief'
             panels = screen.box('.terminal-brief-panels')
             expect(panels.width).to be > view_box.width * 0.9
@@ -42,6 +47,11 @@ RSpec.describe 'Space Terminal' do
             expect(map.width.to_f / map.height).to be_within(0.01).of(560.0 / 350)
           when 'system_status'
             expect(screen).to have_text('RES:1872x1404')
+            temperature = screen.box('.terminal-graphs > :first-child')
+            radiation = screen.box('.terminal-graphs > :last-child')
+            expect(temperature.width).to be > view_box.width * 0.9
+            expect(radiation.width).to be_within(1).of(temperature.width)
+            expect(radiation.top).to be > temperature.bottom
           when 'docking_clearance'
             expect(screen.evaluate("document.querySelector('.st-dock-map') !== null")).to eq(true)
           when 'docking_ring'
@@ -201,6 +211,21 @@ RSpec.describe 'Space Terminal' do
     screen = trmnl.render(view: 'half_vertical', transform: false, data: data)
     expect(screen.evaluate("[...document.querySelectorAll('.terminal-fraction-meter strong')].map(el => el.textContent)"))
       .to eq(%w[0% 75% 80% 100%])
+  end
+
+  it 'keeps the radiation reading when samples are missing and distinguishes a real zero trend' do
+    data = trmnl.transform(custom_fields: { 'terminal_screen' => 'system_status' }).data
+    status = data.fetch('system_status')
+    [nil, [], ['bad', nil], [0, 12]].each do |samples|
+      status['radiation'] = samples
+      screen = trmnl.render(view: 'full', transform: false, data: data)
+      expect(screen).to have_text("#{status.fetch('dose')} mSv")
+      if samples == [0, 12]
+        expect(screen).to have_css('svg[aria-label="Radiation trend"] rect', count: 2)
+      else
+        expect(screen).to have_text('Trend unavailable')
+      end
+    end
   end
 
   %w[full half_vertical].each do |view|

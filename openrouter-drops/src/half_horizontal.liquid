@@ -2,11 +2,11 @@
   {% if drops.available %}
     <div class="grid grid--cols-3 portrait:grid--cols-1 gap--large w--full">
       {% for model in drops.models limit: 3 %}
-        <div class="flex flex--col gap--xsmall">
-          <span class="label label--small">{% if forloop.first %}{{ drops.heading }}{% else %}{{ drops.other_heading }}{% endif %} · {{ model.added_date }}</span>
-          <span class="title title--small" data-clamp="2">{{ model.name | escape }}</span>
-          <span class="label label--small">{% if drops.cost_mode %}{{ model.blended_price }} blend · {{ drops.mix_label }}{% else %}{{ model.input_price }} in / {{ model.output_price }} out{% endif %}</span>
-          <span class="label label--small">{{ model.context }} context tokens</span>
+        <div class="flex flex--col gap--xsmall lg:portrait:gap--none">
+          <span class="label label--small lg:label--base">{% if forloop.first %}{{ drops.heading }}{% else %}{{ drops.other_heading }}{% endif %} · {{ model.added_date }}</span>
+          <span class="title title--small lg:title--large" data-clamp="2">{{ model.name | escape }}</span>
+          <span class="label label--small lg:label--base">{% if drops.cost_mode %}{{ model.blended_price }} blend · {{ drops.mix_label }}{% else %}{{ model.input_price }} in / {{ model.output_price }} out{% endif %}</span>
+          <span class="label label--small lg:label--base">{{ model.context }} context tokens</span>
         </div>
       {% endfor %}
     </div>

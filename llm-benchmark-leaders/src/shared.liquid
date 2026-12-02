@@ -1,0 +1,31 @@
+{% if leaderboard %}
+  {% assign models = data %}
+{% else %}
+  {% assign models = data | where: "gpqa_score" | sort: "gpqa_score" | reverse %}
+{% endif %}
+{% template no_scores %}
+  <span class="title title--small">{% if leaderboard %}No scores reported{% else %}Leaderboard unavailable{% endif %}</span>
+{% endtemplate %}
+<style>
+  .benchmark-mashup { width: 100%; table-layout: fixed; }
+  .benchmark-mashup th:first-child { width: 56%; }
+  .benchmark-mashup :is(th, td) { padding-inline: 5px; }
+  .benchmark-mashup:not(.benchmark-wide) :is(th, td):nth-child(2) { text-align: right; }
+  .benchmark-wide { table-layout: auto; }
+  .benchmark-wide th:first-child { width: 36%; }
+  .benchmark-wide td:nth-child(2) .label { max-width: 16cqw; }
+  .benchmark-mashup td .label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :is(.benchmark-mashup, .benchmark-table) tbody td:first-child .label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  @container (max-width: 420px) {
+    .benchmark-mashup:not(.benchmark-wide) th:first-child { width: 69%; }
+    .benchmark-mashup .benchmark-context { display: none; }
+  }
+</style>

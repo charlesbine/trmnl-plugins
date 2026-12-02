@@ -1,9 +1,9 @@
 <div class="layout layout--col gap--small">
-  <div class="w--[42cqw]">
+  <div class="w--[42cqw] lg:w--[74cqw]">
     {% render "battery_graphic" with pct: battery_pct, available: battery_available %}
   </div>
-  {% if show_percentage and battery_available %}<span class="value value--small value--tnums" data-fit-value="true">{{ battery_pct }}%</span>{% endif %}
-  <span class="label">{{ battery_status }}</span>
+  {% if show_percentage and battery_available %}<span class="value value--small lg:value--large value--tnums" data-fit-value="true">{{ battery_pct }}%</span>{% endif %}
+  <span class="label lg:label--large">{{ battery_status }}</span>
 </div>
 
 <div class="title_bar">

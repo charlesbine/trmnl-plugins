@@ -91,6 +91,7 @@ test("blended cost uses the selected ratio and sorts the whole catalog before li
 
 test("cost comparisons reject media output and unknown token rates, retaining real zero prices", () => {
   const data = [
+    model("x/malformed", 1700000000, { pricing: 0 }),
     model("x/missing", 1700000000, { pricing: { prompt: null, completion: "0" } }),
     model("x/variable", 1700000000, { pricing: { prompt: "-1", completion: "0" } }),
     model("x/media", 1700000000, { architecture: { output_modalities: ["text", "image"] } }),
@@ -99,6 +100,9 @@ test("cost comparisons reject media output and unknown token rates, retaining re
   const result = withFields(data, { sort_by: "cost" });
   assert.deepEqual(result.models.map(m => m.id), ["x/free"]);
   assert.equal(result.latest.blended_price, "$0");
+  const malformed = withFields(data, {}).models.find(m => m.id === "x/malformed");
+  assert.equal(malformed.input_price, "Not listed");
+  assert.equal(malformed.output_price, "Not listed");
   assert.equal(withFields(data, {}).models.find(m => m.id === "x/media").blended_price, "Not comparable");
 });
 
@@ -145,6 +149,8 @@ test("largest-context sort leaves missing and invalid context after real windows
 
 test("unknown settings fall back to safe defaults and incompatible filters explain the empty state", () => {
   const defaults = withFields([model("x/a")], { sort_by: "bogus", model_type: "bogus", token_mix: "bogus", added_within: "bogus" });
+  const malformed = withFields([model("x/a")], { sort_by: ["cost"], model_type: ["text"], token_mix: ["1to1"], added_within: ["7"] });
+  assert.deepEqual(malformed, defaults);
   assert.equal(defaults.heading, "LATEST DROP");
   assert.equal(defaults.type_label, "All types");
   assert.equal(defaults.mix_label, "3:1 in/out");
