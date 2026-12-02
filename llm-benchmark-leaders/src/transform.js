@@ -86,6 +86,16 @@ function dailyRotationKey(timestamp) {
   return DAILY_ROTATION[index];
 }
 
+function finiteMetric(value) {
+  if (typeof value !== "number" && (typeof value !== "string" || value.trim() === "")) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function hasScore(model, key) {
+  return typeof model?.name === "string" && model.name.trim() !== "" && finiteMetric(model[key]) !== null;
+}
+
 function transform(input) {
   const rawData = input && input.data;
   const models = Array.isArray(rawData)
@@ -94,7 +104,7 @@ function transform(input) {
       ? rawData.models
       : null;
 
-  if (!models) return input;
+  if (!models) return rawData === undefined ? input : { data: [], leaderboard: null };
 
   const customFields = input.trmnl
     && input.trmnl.plugin_settings
@@ -112,12 +122,12 @@ function transform(input) {
       ? requestedKey
       : "gpqa_score";
   let leaderboard = LEADERBOARDS[key];
-  let scoredModels = models.filter(model => model && model[key] != null);
+  let scoredModels = models.filter(model => hasScore(model, key));
 
   if (rotating && scoredModels.length === 0) {
     key = "gpqa_score";
     leaderboard = LEADERBOARDS[key];
-    scoredModels = models.filter(model => model && model[key] != null);
+    scoredModels = models.filter(model => hasScore(model, key));
   }
 
   const data = scoredModels
@@ -127,11 +137,11 @@ function transform(input) {
       name: model.name,
       organization: model.organization,
       release_date: model.release_date,
-      score: model[key],
+      score: Number(model[key]),
       score_display: `${(model[key] * 100).toFixed(1)}%`,
-      context: model.context,
-      input_price: model.input_price,
-      output_price: model.output_price
+      context: finiteMetric(model.context),
+      input_price: finiteMetric(model.input_price),
+      output_price: finiteMetric(model.output_price)
     }));
 
   return {
