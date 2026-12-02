@@ -75,6 +75,13 @@ folder. No TRMNL account or API key is required for linting or mocked tests.
 Every module runs the official `a publishable recipe` examples in the pinned
 TRMNLP image. To run just those examples, use `just publishability openrouter-drops`
 (requires `jq`) and open `openrouter-drops/_build/publishability/index.html`.
+CI also measures rendered content on TRMNL X in Firefox. Each recipe checks
+its visible rankings, measures text sizes, or compares
+artwork and chart bounds with the available panel. Use populated fixtures for
+these checks so an empty state cannot pass for a populated screen. Open the
+screenshot report when reviewing spacing, legibility, and composition.
+For before-and-after examples, see the [TRMNL X layout comparisons](docs/images/trmnl-x-review.png)
+and [compact dashboard comparisons](docs/images/trmnl-x-mashups.png).
 See the [TRMNLP testing guide](https://github.com/usetrmnl/trmnlp/blob/main/docs/testing.md#publishable-recipe).
 
 For a private plugin you own that is unsubmitted or unlisted, choose
